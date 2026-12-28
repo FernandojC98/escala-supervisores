@@ -57,6 +57,40 @@ h1{font-size:27px;letter-spacing:-.7px;margin:4px 0 5px}.subtitle{color:var(--mu
 .event{font-size:9px;font-weight:700;border-radius:5px;padding:3px 5px;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--green-bg);color:var(--green)}
 .event.pending{background:var(--amber-bg);color:var(--amber)}.event.divergent{background:var(--red-bg);color:var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:13px;padding:12px 2px 0;color:var(--muted);font-size:10px}
+/* Calendar refinement */
+.calendar-wrap{padding:18px 20px 20px}.calendar{gap:8px}.weekday{padding:8px 0 10px;font-size:10px;letter-spacing:.7px}
+.day{min-height:126px;padding:9px 8px;border-radius:11px;border-color:#e8eef4;box-shadow:0 1px 2px #14283a08}
+.day:hover{box-shadow:0 5px 16px #173b5e12;transform:translateY(-1px)}
+.day.outside{background:#f8fafc}.day.selected{border:1.5px solid #3988c8;box-shadow:0 0 0 3px #3988c817;background:#f5faff}
+.date-num{width:27px;height:27px;font-size:11px;background:#f1f5f8;color:#33475b}
+.event{font-size:9px;padding:4px 6px;border-radius:6px;margin:4px 0;line-height:1.25}
+.day-holiday{font-size:9px;padding:4px 6px;border-radius:6px;font-weight:700}
+.legend{gap:16px;padding:15px 2px 0;font-size:10px}
+.validation-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px 20px 4px}
+.validation-kpi{border:1px solid var(--line);border-radius:11px;padding:13px 15px;background:linear-gradient(135deg,#fff,#f9fbfd)}
+.validation-kpi span{display:block;font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
+.validation-kpi strong{display:block;font-size:23px;margin-top:5px;color:var(--text)}
+.validation-kpi.pending strong{color:var(--amber)}.validation-kpi.confirmed strong{color:var(--green)}.validation-kpi.divergent strong{color:var(--red)}
+.validation-toolbar{display:flex;align-items:center;gap:12px;padding:16px 20px}
+.validation-search{display:flex;align-items:center;gap:8px;border:1px solid #dce4ec;border-radius:9px;padding:0 11px;flex:1;min-width:180px;background:#fff;color:#8190a1}
+.validation-search input{border:0;outline:0;padding:10px 0;width:100%;min-width:0}
+.validation-toolbar select{width:210px;max-width:45%;padding:10px;border:1px solid #dce4ec;border-radius:9px;background:#fff}
+.validation-table-wrap{overflow-x:auto;padding:0 20px 18px}
+#validationTable{width:100%;border-collapse:separate;border-spacing:0;font-size:12px;min-width:720px}
+#validationTable th{padding:12px 13px;text-align:left;color:#8290a0;background:#f7f9fb;font-size:9px;letter-spacing:.7px;font-weight:800;border-bottom:1px solid var(--line)}
+#validationTable th:first-child{border-radius:8px 0 0 8px}#validationTable th:last-child{border-radius:0 8px 8px 0}
+#validationTable td{padding:13px;border-bottom:1px solid #edf1f5;vertical-align:middle}
+#validationTable tbody tr:hover{background:#f9fbfd}
+#validationTable .date-cell{font-weight:800;color:#31465b;white-space:nowrap}
+#validationTable .supervisor-cell{font-weight:700;color:#203449}
+#validationTable .region-cell{color:#607287}
+#validationTable .table-status{display:inline-flex;padding:5px 9px;border-radius:20px;font-size:10px;font-weight:800}
+#validationTable .table-status.Pendente{background:var(--amber-bg);color:var(--amber)}
+#validationTable .table-status.Confirmada{background:var(--green-bg);color:var(--green)}
+#validationTable .table-status.Divergente{background:var(--red-bg);color:var(--red)}
+#validationTable .edit-link{background:#edf5fc;padding:7px 11px;border-radius:7px;text-decoration:none}
+@media(max-width:700px){.validation-summary{padding:14px 14px 2px;gap:7px}.validation-kpi{padding:10px}.validation-kpi strong{font-size:19px}.validation-kpi span{font-size:8px}.validation-toolbar{padding:14px;flex-direction:column;align-items:stretch}.validation-toolbar select{width:100%;max-width:none}.validation-table-wrap{padding:0 12px 14px}.calendar-wrap{padding:10px}.day{min-height:92px;padding:5px 4px}.event{font-size:8px;padding:3px 4px}}
+
 .dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
 .right-col{display:flex;flex-direction:column;gap:14px}
 .detail-body{padding:17px 18px}
@@ -124,7 +158,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
 
    <section class="panel page-extra" id="validationPage" style="display:none;margin-top:16px">
     <div class="panel-head"><div><h2>Validação de folgas</h2><p>Confira as folgas registradas e atualize a situação de cada uma.</p></div><button class="btn btn-light" id="validationRefresh">Atualizar lista</button></div>
-    <div class="tools-body"><div class="field"><label for="validationFilter">Filtrar por situação</label><select id="validationFilter"><option value="Todas">Todas</option><option>Pendente</option><option>Confirmada</option><option>Divergente</option></select></div><div style="overflow-x:auto"><table id="validationTable" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th style="text-align:left;padding:10px;border-bottom:1px solid #e7edf3">Data prevista</th><th style="text-align:left;padding:10px;border-bottom:1px solid #e7edf3">Supervisor</th><th style="text-align:left;padding:10px;border-bottom:1px solid #e7edf3">Região</th><th style="text-align:left;padding:10px;border-bottom:1px solid #e7edf3">Data realizada</th><th style="text-align:left;padding:10px;border-bottom:1px solid #e7edf3">Situação</th><th style="text-align:left;padding:10px;border-bottom:1px solid #e7edf3">Ação</th></tr></thead><tbody></tbody></table></div><p class="note">A validação fica registrada no navegador atual. Para compartilhar a mesma base entre diferentes usuários, é necessário ativar a sincronização com o banco de dados.</p></div>
+    <div class="validation-summary" id="validationSummary"></div><div class="validation-toolbar"><div class="validation-search"><span>⌕</span><input id="validationSearch" type="search" placeholder="Buscar supervisor ou região..."></div><select id="validationFilter" aria-label="Filtrar por situação"><option value="Todas">Todas as situações</option><option>Pendente</option><option>Confirmada</option><option>Divergente</option></select></div><div class="validation-table-wrap"><table id="validationTable"><thead><tr><th>FOLGA PREVISTA</th><th>SUPERVISOR</th><th>REGIÃO</th><th>REALIZADA EM</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody></tbody></table></div><p class="note">Selecione “Editar” para confirmar a folga realizada ou informar uma divergência. As alterações ficam salvas neste navegador.</p>
    </section>
    <section class="panel page-extra" id="peoplePage" style="display:none;margin-top:16px">
     <div class="panel-head"><div><h2>Cadastro de supervisores</h2><p>Equipe e regiões cadastradas no sistema.</p></div></div>
@@ -295,9 +329,16 @@ function importExcelFile(file){
  reader.readAsArrayBuffer(file);
 }
 $("exportExcelBtn").onclick=exportExcel;$("templateBtn").onclick=downloadTemplate;$("importExcelBtn").onclick=()=>$("excelInput").click();$("excelInput").onchange=e=>{const file=e.target.files[0];if(file)importExcelFile(file);e.target.value=""};
-function renderValidation(){const body=$("validationTable").querySelector("tbody"),filter=$("validationFilter").value;const list=records.filter(r=>filter==="Todas"||r.status===filter).sort((a,b)=>a.date.localeCompare(b.date));body.innerHTML=list.map(r=>'<tr><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.date.split("-").reverse().join("/"))+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.name)+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.region)+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+(r.realDate?safe(r.realDate.split("-").reverse().join("/")):"—")+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.status)+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5"><button class="edit-link" data-valedit="'+safe(r.id)+'">Editar</button></td></tr>').join("")||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#748195">Nenhum registro encontrado.</td></tr>';body.querySelectorAll("[data-valedit]").forEach(b=>b.onclick=()=>openModal(b.dataset.valedit))}
+function renderValidation(){
+ const body=$("validationTable").querySelector("tbody"),filter=$("validationFilter").value,query=($("validationSearch")?.value||"").trim().toLowerCase();
+ const count={Pendente:0,Confirmada:0,Divergente:0};records.forEach(r=>{if(count[r.status]!==undefined)count[r.status]++});
+ $("validationSummary").innerHTML='<div class="validation-kpi pending"><span>Pendentes</span><strong>'+count.Pendente+'</strong></div><div class="validation-kpi confirmed"><span>Confirmadas</span><strong>'+count.Confirmada+'</strong></div><div class="validation-kpi divergent"><span>Divergências</span><strong>'+count.Divergente+'</strong></div>';
+ const list=records.filter(r=>(filter==="Todas"||r.status===filter)&&(!query||(r.name+" "+r.region).toLowerCase().includes(query))).sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
+ body.innerHTML=list.map(r=>'<tr><td class="date-cell">'+safe(r.date.split("-").reverse().join("/"))+'</td><td class="supervisor-cell">'+safe(r.name)+'</td><td class="region-cell">'+safe(r.region)+'</td><td>'+(r.realDate?safe(r.realDate.split("-").reverse().join("/")):'<span style="color:#9aa6b2">Não informada</span>')+'</td><td><span class="table-status '+safe(r.status)+'">'+safe(r.status)+'</span></td><td><button class="edit-link" data-valedit="'+safe(r.id)+'">Editar</button></td></tr>').join("")||'<tr><td colspan="6" style="padding:28px;text-align:center;color:#748195">Nenhuma folga encontrada com esse filtro.</td></tr>';
+ body.querySelectorAll("[data-valedit]").forEach(b=>b.onclick=()=>openModal(b.dataset.valedit));
+}
 window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],people:["peoplePage"],data:["dataPage"]};["metrics","calendarPage","dataPage","validationPage","peoplePage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation")renderValidation();if(page==="people")$("peopleDirectory").innerHTML=supervisors.map(p=>'<div class="person"><div><div class="person-name">'+safe(p.name)+'</div><div class="person-region">Supervisor</div></div><span class="region-tag">'+safe(p.region)+'</span></div>').join("")}
-document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$("validationFilter").onchange=renderValidation;$("validationRefresh").onclick=renderValidation;
+document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$("validationFilter").onchange=renderValidation;$("validationSearch").oninput=renderValidation;$("validationRefresh").onclick=renderValidation;
 
 render();
 showPage("calendar");
