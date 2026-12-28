@@ -358,8 +358,8 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
   <div><div class="nav-label">Gestão</div>
    <button type="button" class="nav-item active" data-page="calendar" onclick="showPage('calendar')"><span class="nav-icon">▦</span>Calendário</button>
    <button type="button" class="nav-item" data-page="validation" onclick="showPage('validation')"><span class="nav-icon">✓</span>Validação de folgas</button>
-   <button type="button" class="nav-item" data-page="people" onclick="showPage('people')"><span class="nav-icon">♙</span>Supervisores</button>
-   <button type="button" class="nav-item" onclick="location.href='equipe-ferias.html'"><span class="nav-icon">♧</span>Equipe e férias</button>
+   <button type="button" class="nav-item" data-page="people" onclick="showPage('people')"><span class="nav-icon">♙</span>Equipe técnica</button>
+   <button type="button" class="nav-item" onclick="location.href='equipe-ferias.html'"><span class="nav-icon">♧</span>Férias</button>
   </div>
   <div><div class="nav-label">Sistema</div>
    <button type="button" class="nav-item" data-page="data" onclick="showPage('data')"><span class="nav-icon">⇅</span>Importar / Exportar</button>
@@ -393,7 +393,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
     <div class="validation-summary" id="validationSummary"></div><div class="validation-toolbar"><div class="validation-search"><span>⌕</span><input id="validationSearch" type="search" placeholder="Buscar supervisor ou região..."></div><select id="validationFilter" aria-label="Filtrar por situação"><option value="Todas">Todas as situações</option><option>Pendente</option><option>Confirmada</option><option>Divergente</option></select></div><div class="validation-table-wrap"><table id="validationTable"><thead><tr><th>FOLGA PREVISTA</th><th>SUPERVISOR</th><th>REGIÃO</th><th>REALIZADA EM</th><th>SITUAÇÃO</th><th></th></tr></thead><tbody></tbody></table></div><p class="note">Selecione “Editar” para confirmar a folga realizada ou informar uma divergência. As alterações ficam salvas neste navegador.</p>
    </section>
    <section class="panel page-extra" id="peoplePage" style="display:none;margin-top:16px">
-    <div class="panel-head"><div><h2>Cadastro de supervisores</h2><p>Equipe e regiões cadastradas no sistema.</p></div></div>
+    <div class="panel-head"><div><h2>Equipe técnica</h2><p>Estrutura da equipe e linhas de reporte.</p></div></div>
     <div class="tools-body" id="peopleDirectory"></div>
    </section>
    <footer>Escala de Supervisores · Ferramenta interna de acompanhamento</footer>
