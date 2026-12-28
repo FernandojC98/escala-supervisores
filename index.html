@@ -58,7 +58,32 @@ h1{font-size:27px;letter-spacing:-.7px;margin:4px 0 5px}.subtitle{color:var(--mu
 .event.pending{background:var(--amber-bg);color:var(--amber)}.event.divergent{background:var(--red-bg);color:var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:13px;padding:12px 2px 0;color:var(--muted);font-size:10px}
 /* Calendar refinement */
-.calendar-wrap{padding:18px 20px 20px}.calendar{gap:8px}.weekday{padding:8px 0 10px;font-size:10px;letter-spacing:.7px}
+.calendar-wrap{padding:18px 20px 20px}
+.calendar{gap:9px}
+.day{min-height:145px;padding:10px 9px;border-radius:13px;display:flex;flex-direction:column;align-items:stretch;gap:3px}
+.calendar-day-top{display:flex;align-items:center;justify-content:space-between}
+.date-num{margin-bottom:4px}
+.today-label{font-size:8px;font-weight:900;letter-spacing:.7px;color:#fff;background:#173b5e;padding:4px 6px;border-radius:20px}
+.calendar-summary{font-size:9px;font-weight:700;border-radius:6px;padding:5px 6px;margin-top:3px}
+.calendar-summary b{font-size:11px;margin-right:3px}
+.off-summary{background:#fff4dc;color:#946200}
+.work-summary{background:#e9f5ef;color:#18764e}
+.calendar-more{font-size:9px;font-weight:700;color:#946200;padding:1px 4px}
+.calendar-no-data{font-size:9px;color:#9aa6b2;padding:5px 3px}
+.event{font-size:8px;padding:3px 5px;margin:1px 0}
+.selected-day-summary{display:flex;flex-direction:column;gap:12px}
+.selected-group{border:1px solid var(--line);border-radius:11px;padding:11px}
+.selected-group-head{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:800;margin-bottom:7px}
+.selected-group-head b{display:grid;place-items:center;min-width:24px;height:24px;border-radius:8px;font-size:11px}
+.off-group .selected-group-head b{background:#fff1d1;color:#946200}
+.work-group .selected-group-head b{background:#e4f3eb;color:#18764e}
+.selected-person{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #edf1f5;font-size:10px;font-weight:700}
+.selected-person small{font-size:9px;color:var(--muted);font-weight:500}
+.selected-person .edit-link{padding:5px 8px;margin:0}
+.selected-empty{font-size:10px;color:var(--muted);padding:9px 0}
+.legend .work-legend{background:#e4f3eb}
+@media(max-width:700px){.calendar{gap:5px}.day{min-height:116px;padding:6px 5px;border-radius:9px}.calendar-summary{font-size:8px;padding:4px}.calendar-summary b{font-size:9px}.event{font-size:7px}.selected-person{grid-template-columns:1fr auto}.selected-person .edit-link{grid-column:2}}
+.calendar{gap:8px}.weekday{padding:8px 0 10px;font-size:10px;letter-spacing:.7px}
 .day{min-height:126px;padding:9px 8px;border-radius:11px;border-color:#e8eef4;box-shadow:0 1px 2px #14283a08}
 .day:hover{box-shadow:0 5px 16px #173b5e12;transform:translateY(-1px)}
 .day.outside{background:#f8fafc}.day.selected{border:1.5px solid #3988c8;box-shadow:0 0 0 3px #3988c817;background:#f5faff}
@@ -147,7 +172,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
    <section class="workspace" id="calendarPage">
     <div class="panel">
      <div class="panel-head"><div><h2>Calendário de folgas</h2><p>Selecione uma data para consultar os registros.</p></div><div class="calendar-controls"><button class="icon-btn" id="prev" aria-label="Mês anterior">‹</button><div class="month-label" id="monthLabel"></div><button class="icon-btn" id="next" aria-label="Próximo mês">›</button></div></div>
-     <div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#16845b"></i>Confirmada</span><span><i class="dot" style="background:#d69a26"></i>Pendente</span><span><i class="dot" style="background:#c45b4c"></i>Divergente</span><span><i class="dot" style="background:#c45b4c"></i>Feriado nacional</span></div></div>
+     <div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#18764e"></i>Previsto para trabalhar</span><span><i class="dot" style="background:#d69a26"></i>Folga programada</span><span><i class="dot" style="background:#c45b4c"></i>Feriado nacional</span><span><i class="dot" style="background:#16845b"></i>Folga confirmada</span></div></div>
     </div>
     <div class="right-col">
      <section class="panel"><div class="panel-head"><div><h2>Detalhes do dia</h2><p>Folgas e observações</p></div></div><div class="detail-body"><div class="date-title" id="selectedTitle"></div><div class="date-sub" id="selectedSub"></div><div class="detail-list" id="dayList"></div><button class="btn btn-light" style="width:100%;justify-content:center;margin-top:12px" id="addSelected">＋ Adicionar folga nesta data</button></div></section>
@@ -204,14 +229,26 @@ function render(){
  const first=new Date(view.getFullYear(),view.getMonth(),1),offset=(first.getDay()+6)%7,last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),total=Math.ceil((offset+last)/7)*7;
  for(let i=0;i<total;i++){
   const d=new Date(view.getFullYear(),view.getMonth(),i-offset+1),k=dateKey(d),cell=document.createElement("div");
+  const dayRecords=records.filter(r=>r.date===k),offNames=new Set(dayRecords.map(r=>r.name)),working=holidays[k]?[]:supervisors.filter(p=>!offNames.has(p.name));
   cell.className="day"+(d.getMonth()!==view.getMonth()?" outside":"")+(k===dateKey(selected)?" selected":"")+(k===dateKey(today)?" today":"");
   cell.setAttribute("role","button");cell.setAttribute("tabindex","0");cell.setAttribute("aria-label",d.toLocaleDateString("pt-BR"));
   cell.onclick=()=>{selected=d;render()};
   cell.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selected=d;render()}};
-  const n=document.createElement("div");n.className="date-num";n.textContent=d.getDate();cell.append(n);
-  if(holidays[k]){let h=document.createElement("div");h.className="day-holiday";h.textContent=holidays[k];cell.append(h)}
-  records.filter(r=>r.date===k).slice(0,3).forEach(r=>{let ev=document.createElement("div");ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"");ev.textContent=r.name.split(" ")[0]+" · folga";cell.append(ev)});
-  const count=records.filter(r=>r.date===k).length;if(count>3){let more=document.createElement("div");more.className="muted";more.style.fontSize="9px";more.textContent=`+${count-3} registros`;cell.append(more)}
+  const top=document.createElement("div");top.className="calendar-day-top";
+  const n=document.createElement("div");n.className="date-num";n.textContent=d.getDate();top.append(n);
+  if(k===dateKey(today)){const tag=document.createElement("span");tag.className="today-label";tag.textContent="HOJE";top.append(tag)}
+  cell.append(top);
+  if(holidays[k]){let hol=document.createElement("div");hol.className="day-holiday";hol.textContent=holidays[k];cell.append(hol)}
+  if(dayRecords.length){
+   const off=document.createElement("div");off.className="calendar-summary off-summary";off.innerHTML='<b>'+dayRecords.length+'</b> de folga';cell.append(off);
+   dayRecords.slice(0,2).forEach(r=>{let ev=document.createElement("div");ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"");ev.textContent=r.name.split(" ")[0];cell.append(ev)});
+   if(dayRecords.length>2){let more=document.createElement("div");more.className="calendar-more";more.textContent='+'+(dayRecords.length-2)+' folgas';cell.append(more)}
+  }
+  if(working.length){
+   const work=document.createElement("div");work.className="calendar-summary work-summary";work.innerHTML='<b>'+working.length+'</b> trabalhando';cell.append(work);
+  }else if(!holidays[k]&&!dayRecords.length){
+   const empty=document.createElement("div");empty.className="calendar-no-data";empty.textContent="Sem registros";cell.append(empty);
+  }
   cal.append(cell);
  }
  renderSide();renderMetrics();
@@ -224,19 +261,15 @@ function renderMetrics(){
  $("mDivergent").textContent=records.filter(r=>r.status==="Divergente").length;
 }
 function renderSide(){
+ const k=dateKey(selected),dayOff=records.filter(r=>r.date===k),offNames=new Set(dayOff.map(r=>r.name)),isHoliday=!!holidays[k],working=isHoliday?[]:supervisors.filter(p=>!offNames.has(p.name));
  $("selectedTitle").textContent=selected.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
- $("selectedSub").textContent=holidays[dateKey(selected)]?`Feriado nacional · ${holidays[dateKey(selected)]}`:"Registros programados para esta data";
+ $("selectedSub").textContent=isHoliday?'Feriado nacional · '+holidays[k]:'Resumo da escala prevista para esta data';
  const list=$("dayList");list.innerHTML="";
- const items=records.filter(r=>r.date===dateKey(selected));
- if(!items.length){list.innerHTML='<div class="empty">Nenhuma folga registrada para esta data.</div>'}
- items.forEach(r=>{
-  const el=document.createElement("div");el.className="detail-item";
-  const cls=r.status==="Confirmada"?"confirmed":r.status==="Divergente"?"divergent":"pending";
-  el.innerHTML=`<div class="detail-item-top"><div><strong>${safe(r.name)}</strong><small>${safe(r.region)}${r.realDate?" · Realizada em "+safe(r.realDate.split("-").reverse().join("/")):""}</small></div><span class="status ${cls}">${safe(r.status)}</span></div>${r.notes?`<small>${safe(r.notes)}</small>`:""}<button class="edit-link" data-edit="${safe(r.id)}">Alterar / editar folga →</button>`;
-  list.append(el);
- });
+ const summary=document.createElement("div");summary.className="selected-day-summary";
+ summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada.</div>')+'</div><div class="selected-group work-group"><div class="selected-group-head"><span>Previstos para trabalhar</span><b>'+working.length+'</b></div>'+(isHoliday?'<div class="selected-empty">Feriado nacional. Consulte as orientações operacionais.</div>':working.map(p=>'<div class="selected-person"><span>'+safe(p.name)+'</span><small>'+safe(p.region)+'</small></div>').join("")||'<div class="selected-empty">Nenhum supervisor previsto para trabalhar.</div>')+'</div>';
+ list.append(summary);
  list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(b.dataset.edit));
- $("peopleList").innerHTML=supervisors.map(p=>`<div class="person"><div><div class="person-name">${safe(p.name)}</div><div class="person-region">Supervisor</div></div><span class="region-tag">${safe(p.region)}</span></div>`).join("");
+ $("peopleList").innerHTML=supervisors.map(p=>'<div class="person"><div><div class="person-name">'+safe(p.name)+'</div><div class="person-region">Supervisor</div></div><span class="region-tag">'+safe(p.region)+'</span></div>').join("");
 }
 function openModal(id=null){
  editingId=id;const r=records.find(x=>x.id===id);
