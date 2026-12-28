@@ -243,9 +243,31 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
  body{padding-bottom:76px!important}
 }
 
+
+/* Menu lateral recolhível em telas pequenas */
+#mobileSidebarToggle{display:none}
+#mobileSidebarBackdrop{display:none}
+@media(max-width:850px){
+ .app{display:block!important}
+ .sidebar{display:flex!important;position:fixed!important;top:0;left:0;bottom:0;width:min(290px,82vw)!important;height:100dvh;z-index:1002;flex-direction:column!important;align-items:stretch!important;gap:18px!important;padding:22px 16px!important;overflow-y:auto!important;overflow-x:hidden!important;white-space:normal!important;background:#101d2d;box-shadow:12px 0 40px #0007;transform:translateX(-110%);transition:transform .24s ease}
+ .sidebar.mobile-open{transform:translateX(0)}
+ .sidebar .brand{display:flex!important;padding:0 8px}
+ .sidebar .side-bottom{display:block!important;margin-top:auto}
+ .sidebar>div:nth-child(2),.sidebar>div:nth-child(3){display:block!important;flex:0 0 auto}
+ .sidebar .nav-label{display:block!important;padding:0 10px;margin:0 0 7px}
+ .sidebar .nav-item{display:flex!important;width:100%!important;justify-content:flex-start!important;flex:0 0 auto;margin:3px 0!important;padding:12px!important;gap:12px!important;font-size:13px!important;white-space:normal!important}
+ .sidebar .nav-icon{display:inline-block!important;width:20px!important}
+ #mobileSidebarToggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;flex:0 0 38px;border:1px solid #dce4ec;border-radius:9px;background:#f3f6fa;color:#172334;font-size:20px}
+ .topbar{display:flex;align-items:center;justify-content:flex-start;gap:12px}
+ #mobileSidebarBackdrop.open{display:block;position:fixed;inset:0;background:#07132199;z-index:1001}
+ body{padding-bottom:0!important}
+ #mobileBottomNav{display:none!important}
+}
+
 </style>
 </head>
 <body>
+<div id="mobileSidebarBackdrop" aria-hidden="true"></div>
 <div class="app">
  <aside class="sidebar">
   <div class="brand"><div class="brand-mark">E</div><div><strong>ESCALA</strong><small>Gestão de supervisores</small></div></div>
@@ -260,7 +282,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
   <div class="side-bottom">Escala de Supervisores<br>Planejamento e acompanhamento 5x2</div>
  </aside>
  <div class="main">
-  <div class="topbar"><div class="breadcrumb">Gestão operacional&nbsp; / &nbsp;<b>Escala de supervisores</b></div><div class="user"><div class="avatar">ES</div><span>Administração</span></div></div>
+  <div class="topbar"><button type="button" id="mobileSidebarToggle" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Gestão operacional&nbsp; / &nbsp;<b>Escala de supervisores</b></div><div class="user"><div class="avatar">ES</div><span>Administração</span></div></div>
   <main class="content">
    <div class="heading"><div><div class="eyebrow">Painel de controle</div><h1>Escala de supervisores</h1><p class="subtitle">Acompanhe as folgas programadas e a validação semanal da equipe.</p></div><button class="btn btn-primary" id="newBtn">＋ Registrar folga</button></div>
    <section class="metrics" id="metrics">
@@ -483,5 +505,20 @@ showPage("calendar");
 <script>
 (function(){function syncMobileNav(){document.querySelectorAll('#mobileBottomNav [data-mobile-page]').forEach(b=>b.classList.toggle('active',b.dataset.mobilePage===window.currentPage));}const oldShow=window.showPage;if(typeof oldShow==='function'){window.showPage=function(page){oldShow(page);window.currentPage=page;syncMobileNav();};}document.addEventListener('DOMContentLoaded',syncMobileNav);document.querySelectorAll('#mobileBottomNav button').forEach(b=>b.addEventListener('click',()=>{window.currentPage=b.dataset.mobilePage;syncMobileNav();}));})();
 </script>
+
+<script>
+(function(){
+ const menu=document.querySelector('.sidebar'),toggle=document.getElementById('mobileSidebarToggle'),backdrop=document.getElementById('mobileSidebarBackdrop');
+ if(!menu||!toggle||!backdrop)return;
+ function closeMenu(){menu.classList.remove('mobile-open');backdrop.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.textContent='☰';}
+ function openMenu(){menu.classList.add('mobile-open');backdrop.classList.add('open');toggle.setAttribute('aria-expanded','true');toggle.textContent='×';}
+ toggle.addEventListener('click',()=>menu.classList.contains('mobile-open')?closeMenu():openMenu());
+ backdrop.addEventListener('click',closeMenu);
+ menu.querySelectorAll('.nav-item').forEach(button=>button.addEventListener('click',closeMenu));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu();});
+ window.addEventListener('resize',()=>{if(window.innerWidth>850)closeMenu();});
+})();
+</script>
+
 </body>
 </html>
