@@ -198,7 +198,7 @@ function renderSide(){
  items.forEach(r=>{
   const el=document.createElement("div");el.className="detail-item";
   const cls=r.status==="Confirmada"?"confirmed":r.status==="Divergente"?"divergent":"pending";
-  el.innerHTML=`<div class="detail-item-top"><div><strong>${safe(r.name)}</strong><small>${safe(r.region)}${r.realDate?" · Realizada em "+safe(r.realDate.split("-").reverse().join("/")):""}</small></div><span class="status ${cls}">${safe(r.status)}</span></div>${r.notes?`<small>${safe(r.notes)}</small>`:""}<button class="edit-link" data-edit="${safe(r.id)}">Editar registro →</button>`;
+  el.innerHTML=`<div class="detail-item-top"><div><strong>${safe(r.name)}</strong><small>${safe(r.region)}${r.realDate?" · Realizada em "+safe(r.realDate.split("-").reverse().join("/")):""}</small></div><span class="status ${cls}">${safe(r.status)}</span></div>${r.notes?`<small>${safe(r.notes)}</small>`:""}<button class="edit-link" data-edit="${safe(r.id)}">Alterar / editar folga →</button>`;
   list.append(el);
  });
  list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(b.dataset.edit));
@@ -228,7 +228,60 @@ function excelRows(){return records.map(r=>({"Data prevista":r.date,"Supervisor"
 function exportExcel(){if(!window.XLSX){toast("Biblioteca Excel não carregou. Atualize a página.");return}const rows=excelRows();const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{"Data prevista":"","Supervisor":"","Região":"","Situação":"","Data realizada":"","Observações":""}]);ws["!cols"]=[{wch:15},{wch:34},{wch:12},{wch:16},{wch:16},{wch:42}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Folgas");const team=XLSX.utils.json_to_sheet(supervisors.map(p=>({"Supervisor":p.name,"Região":p.region})));XLSX.utils.book_append_sheet(wb,team,"Supervisores");XLSX.writeFile(wb,"escala-supervisores.xlsx");toast("Excel exportado.")}
 function downloadTemplate(){if(!window.XLSX){toast("Biblioteca Excel não carregou.");return}const ws=XLSX.utils.json_to_sheet([{"Data prevista":"2027-01-05","Supervisor":supervisors[0].name,"Região":supervisors[0].region,"Situação":"Pendente","Data realizada":"","Observações":""}]);ws["!cols"]=[{wch:15},{wch:34},{wch:12},{wch:16},{wch:16},{wch:42}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Folgas");XLSX.writeFile(wb,"modelo-importacao-folgas.xlsx")}
 function normalizeDate(v){if(v instanceof Date)return dateKey(v);if(typeof v==="number"&&window.XLSX){const d=XLSX.SSF.parse_date_code(v);if(d)return dateKey(new Date(d.y,d.m-1,d.d,12))}const s=String(v||"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");return ""}
-function importExcelFile(file){if(!window.XLSX){toast("Biblioteca Excel não carregou. Atualize a página.");return}const reader=new FileReader();reader.onload=ev=>{try{const wb=XLSX.read(ev.target.result,{type:"array",cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{defval:""});if(!rows.length)throw Error("A planilha está vazia");const imported=rows.map((row,i)=>{const get=(...keys)=>{const key=Object.keys(row).find(k=>keys.includes(k.trim().toLowerCase()));return key?row[key]:""};const name=String(get("supervisor","nome")).trim();const p=supervisors.find(x=>x.name.toLowerCase()===name.toLowerCase());const date=normalizeDate(get("data prevista","data","folga"));if(!p||!date)throw Error("Linha "+(i+2)+": confira a data e o nome do supervisor.");const status=String(get("situação","situacao","status")||"Pendente").trim();if(!["Pendente","Confirmada","Divergente"].includes(status))throw Error("Linha "+(i+2)+": situação inválida.");return {id:(crypto.randomUUID?.()||String(Date.now()+i)),date,name:p.name,region:p.region,status,realDate:normalizeDate(get("data realizada","data realizada"))||"",notes:String(get("observações","observacoes","observação","observacao")||"").trim()}});const replace=confirm("Importar "+imported.length+" registro(s)?\nOK = substituir os registros atuais.\nCancelar = acrescentar aos registros atuais.");records=replace?imported:records.concat(imported);persist();render();renderValidation();toast(imported.length+" registro(s) importado(s).")}catch(err){alert("Não foi possível importar. "+err.message)} };reader.readAsArrayBuffer(file)}
+function importExcelFile(file){
+ if(!window.XLSX){toast("Biblioteca Excel não carregou. Atualize a página.");return}
+ const reader=new FileReader();
+ reader.onload=ev=>{
+  try{
+   const wb=XLSX.read(ev.target.result,{type:"array",cellDates:true});
+   const ws=wb.Sheets[wb.SheetNames[0]];
+   const matrix=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
+   const monthMap={january:0,jan:0,fevereiro:1,february:1,feb:1,fevereiro:1,march:2,marco:2,março:2,mar:2,april:3,abril:3,apr:3,may:4,maio:4,mai:4,june:5,junho:5,jun:5,july:6,julho:6,jul:6,august:7,agosto:7,ago:7,aug:7,september:8,setembro:8,sep:8,sept:8,outubro:9,october:9,out:9,oct:9,november:10,novembro:10,nov:10,december:11,dezembro:11,dec:11,dez:11};
+   const monthHeader=matrix[2]||[],dayHeader=matrix[3]||[];
+   let activeMonth=null,activeYear=null,wide=[];
+   for(let c=3;c<Math.max(monthHeader.length,dayHeader.length);c++){
+    const label=String(monthHeader[c]||"").trim().toLowerCase();
+    if(label){
+     const match=label.match(/([a-záéíóúç]+)\s+(20\d{2})/i);
+     if(match&&monthMap[match[1]]!==undefined){activeMonth=monthMap[match[1]];activeYear=Number(match[2])}
+    }
+    const day=Number(dayHeader[c]);
+    if(activeMonth!==null&&activeYear&&day>=1&&day<=31){
+     const d=new Date(activeYear,activeMonth,day,12);
+     if(d.getFullYear()===activeYear&&d.getMonth()===activeMonth&&d.getDate()===day){
+      for(let r=5;r<13;r++){
+       const row=matrix[r]||[],name=String(row[0]||"").trim(),region=String(row[1]||"").trim(),value=String(row[c]||"").trim().toUpperCase();
+       if(name&&value.includes("FOLGA")){
+        const person=supervisors.find(x=>x.name.toLowerCase()===name.toLowerCase());
+        if(person)wide.push({id:"imp-"+dateKey(d)+"-"+r,date:dateKey(d),name:person.name,region:person.region,status:"Pendente",realDate:"",notes:"Importado da escala Excel"});
+       }
+      }
+     }
+    }
+   }
+   let imported=[];
+   if(wide.length){imported=wide}
+   else{
+    const rows=XLSX.utils.sheet_to_json(ws,{defval:""});
+    if(!rows.length)throw Error("Não encontrei folgas. Use a planilha original do calendário ou o modelo de importação.");
+    imported=rows.map((row,i)=>{
+     const get=(...keys)=>{const key=Object.keys(row).find(k=>keys.includes(k.trim().toLowerCase()));return key?row[key]:""};
+     const name=String(get("supervisor","nome")).trim(),person=supervisors.find(x=>x.name.toLowerCase()===name.toLowerCase()),date=normalizeDate(get("data prevista","data","folga"));
+     if(!person||!date)throw Error("Linha "+(i+2)+": confira a data e o nome do supervisor.");
+     const status=String(get("situação","situacao","status")||"Pendente").trim();
+     if(!["Pendente","Confirmada","Divergente"].includes(status))throw Error("Linha "+(i+2)+": situação inválida.");
+     return {id:"imp-"+Date.now()+"-"+i,date,name:person.name,region:person.region,status,realDate:normalizeDate(get("data realizada"))||"",notes:String(get("observações","observacoes","observação","observacao")||"").trim()};
+    });
+   }
+   if(!imported.length)throw Error("Nenhuma folga foi encontrada. Confira se as células da planilha estão marcadas como FOLGA.");
+   const replace=confirm("Encontrei "+imported.length+" folga(s).\nOK = substituir os registros atuais.\nCancelar = acrescentar às folgas já cadastradas.");
+   records=replace?imported:records.concat(imported);
+   const seen=new Set();records=records.filter(r=>{const k=r.date+"|"+r.name;if(seen.has(k))return false;seen.add(k);return true});
+   persist();render();renderValidation();toast(imported.length+" folga(s) importada(s) com sucesso.");
+  }catch(err){alert("Não foi possível importar a planilha. "+err.message)}
+ };
+ reader.readAsArrayBuffer(file);
+}
 $("exportExcelBtn").onclick=exportExcel;$("templateBtn").onclick=downloadTemplate;$("importExcelBtn").onclick=()=>$("excelInput").click();$("excelInput").onchange=e=>{const file=e.target.files[0];if(file)importExcelFile(file);e.target.value=""};
 function renderValidation(){const body=$("validationTable").querySelector("tbody"),filter=$("validationFilter").value;const list=records.filter(r=>filter==="Todas"||r.status===filter).sort((a,b)=>a.date.localeCompare(b.date));body.innerHTML=list.map(r=>'<tr><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.date.split("-").reverse().join("/"))+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.name)+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.region)+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+(r.realDate?safe(r.realDate.split("-").reverse().join("/")):"—")+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5">'+safe(r.status)+'</td><td style="padding:10px;border-bottom:1px solid #edf1f5"><button class="edit-link" data-valedit="'+safe(r.id)+'">Editar</button></td></tr>').join("")||'<tr><td colspan="6" style="padding:18px;text-align:center;color:#748195">Nenhum registro encontrado.</td></tr>';body.querySelectorAll("[data-valedit]").forEach(b=>b.onclick=()=>openModal(b.dataset.valedit))}
 window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],people:["peoplePage"],data:["dataPage"]};["metrics","calendarPage","dataPage","validationPage","peoplePage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation")renderValidation();if(page==="people")$("peopleDirectory").innerHTML=supervisors.map(p=>'<div class="person"><div><div class="person-name">'+safe(p.name)+'</div><div class="person-region">Supervisor</div></div><span class="region-tag">'+safe(p.region)+'</span></div>').join("")}
