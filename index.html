@@ -284,6 +284,50 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
  .day-holiday{font-size:8px;padding:5px 3px}
  .calendar-more{font-size:8px}
 }
+
+/* Visual mensal compacto, inspirado em agendas móveis */
+.calendar-wrap{padding:14px 16px 18px}
+.calendar{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
+.weekday{font-size:10px;letter-spacing:.5px;padding:8px 0;color:var(--muted)}
+.day{min-height:100px;height:100px;padding:8px 7px;border-radius:10px;display:flex;flex-direction:column;gap:4px;box-shadow:none;overflow:hidden}
+.day.outside{opacity:.42}
+.day.selected{border:1.5px solid var(--blue);background:#f1f7fd;box-shadow:0 0 0 2px #2f80c91a}
+.calendar-day-top{display:flex;align-items:center;justify-content:flex-start;margin:0}
+.date-num{width:25px;height:25px;margin:0;border-radius:8px;background:transparent;font-size:12px}
+.day.today .date-num{background:var(--navy);color:#fff}
+.today-label{font-size:0;padding:0;width:5px;height:5px;border-radius:50%;background:var(--blue);margin-left:4px}
+.calendar-summary,.calendar-more,.calendar-no-data{display:none!important}
+.event{height:5px;min-height:5px;padding:0;margin:2px 0 0;border-radius:6px;font-size:0;line-height:0;overflow:hidden}
+.event.pending{background:#d69a26}
+.event.divergent{background:#d86b61}
+.event:not(.pending):not(.divergent){background:#39a77b}
+.day-holiday{font-size:0;padding:0;width:7px;height:7px;border-radius:50%;background:#e37b75;margin:3px 0}
+.day-holiday:after{content:"";display:block}
+.right-col{display:flex;flex-direction:column;gap:14px}
+.workspace{align-items:start}
+@media(max-width:850px){
+ .workspace{display:flex;flex-direction:column;gap:14px}
+ .workspace>.panel,.workspace>.right-col{width:100%}
+ .right-col{display:flex!important;flex-direction:column!important}
+ .right-col>section:first-child{order:0}
+ .right-col>section:last-child{order:1}
+}
+@media(max-width:560px){
+ .calendar-wrap{padding:10px 8px 14px}
+ .calendar{gap:5px}
+ .weekday{font-size:9px;padding:7px 0 9px}
+ .day{height:76px;min-height:76px;padding:6px 4px;border-radius:8px;gap:3px}
+ .date-num{width:23px;height:23px;font-size:11px}
+ .event{height:4px;min-height:4px;margin-top:2px}
+ .day-holiday{width:6px;height:6px}
+ .month-label{min-width:120px;font-size:13px}
+ .calendar-controls{gap:6px}
+ .icon-btn{width:32px;height:32px}
+ .panel-head{gap:8px}
+ .detail-body{padding:14px}
+ .selected-group{padding:11px}
+ .selected-person{padding:9px 0}
+}
 </style>
 </head>
 <body>
