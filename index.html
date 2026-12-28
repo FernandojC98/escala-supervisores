@@ -328,6 +328,26 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
  .selected-group{padding:11px}
  .selected-person{padding:9px 0}
 }
+
+/* Validação mobile: registros em cartões, sem tabela cortada na horizontal */
+@media(max-width:760px){
+ .validation-table-wrap{overflow:visible;padding:0 10px 14px}
+ #validationTable{min-width:0;width:100%;border-collapse:separate;border-spacing:0 9px;font-size:12px}
+ #validationTable thead{display:none}
+ #validationTable tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 3px 12px #1b355208}
+ #validationTable td{display:flex;flex-direction:column;gap:4px;min-width:0;white-space:normal;padding:10px 11px;border-bottom:1px solid #edf1f5;overflow-wrap:anywhere}
+ #validationTable td:before{font-size:9px;font-weight:800;letter-spacing:.45px;text-transform:uppercase;color:#8794a4}
+ #validationTable td:nth-child(1):before{content:"Folga prevista"}
+ #validationTable td:nth-child(2):before{content:"Supervisor"}
+ #validationTable td:nth-child(3):before{content:"Região"}
+ #validationTable td:nth-child(4):before{content:"Realizada em"}
+ #validationTable td:nth-child(5):before{content:"Situação"}
+ #validationTable td:nth-child(6){grid-column:1/-1;align-items:flex-end;border-bottom:0}
+ #validationTable td:nth-child(6):before{content:""}
+ .validation-toolbar{padding:12px;gap:8px}
+ .validation-search{min-width:0;width:100%}
+ .validation-toolbar select{width:100%;max-width:none}
+}
 </style>
 </head>
 <body>
