@@ -86,6 +86,20 @@ td{border-color:#eee9df}
 .optional-fields[open] summary:after{content:"−"}
 .optional-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:12px}
 @media(max-width:560px){.optional-grid{grid-template-columns:1fr}.optional-grid .field.wide{grid-column:auto}}
+
+.vacation-calendar-head{display:grid;grid-template-columns:1fr auto;gap:12px}
+.vac-calendar-tools{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.vac-calendar-filter{grid-column:1/-1;display:flex;justify-content:flex-end}
+.vac-calendar-filter select{min-width:220px}
+.calendar-view-switch{display:flex;gap:3px;padding:3px;border-radius:10px;background:#eeece4}
+.calendar-view-switch button{padding:7px 12px;border-radius:7px;background:transparent;color:#68736c;font-size:11px;font-weight:800}
+.calendar-view-switch button.active{background:#fffdf8;color:#344e44;box-shadow:0 2px 7px #1b2b2412}
+.vacation-week{grid-template-columns:repeat(7,minmax(0,1fr))}
+.vacation-week .day{height:auto;min-height:170px}
+.vacation-list{display:grid;grid-template-columns:1fr;gap:7px}
+.vacation-list .day{height:auto;min-height:0;display:grid;grid-template-columns:45px 1fr;gap:8px;align-items:center}
+.vacation-list .event{height:auto;min-height:0;padding:5px 8px;font-size:10px;line-height:1.3;color:#fff;background:var(--person-color);border-radius:7px}
+@media(max-width:650px){.vacation-calendar-head{grid-template-columns:1fr}.vac-calendar-tools{align-items:stretch}.vac-calendar-filter{justify-content:stretch}.vac-calendar-filter select{width:100%;min-width:0}.vacation-week .day{min-height:120px}.vacation-list .day{grid-template-columns:35px 1fr}}
 </style></head><body>
 <header><div class="brand">ESCALA <small>Gestão de equipe e férias</small></div><a href="index.html">← Voltar ao calendário de folgas</a></header>
 <main><h1>Equipe e férias</h1><p class="sub">Cadastro geral dos colaboradores e programação contínua de férias.</p>
@@ -107,7 +121,7 @@ td{border-color:#eee9df}
  <div class="filters"><select id="yearFilter"></select><select id="vacStatusFilter"><option value="">Todos os status</option><option>Planejada</option><option>Aguardando aprovação</option><option>Aprovada</option><option>Em férias</option><option>Concluída</option><option>Cancelada</option></select></div>
  <div class="scroll"><table><thead><tr><th>Colaborador</th><th>Cargo</th><th>Início</th><th>Fim</th><th>Retorno</th><th>Dias</th><th>Status</th><th>Quem vai render</th><th></th></tr></thead><tbody id="vacRows"></tbody></table></div></div>
 </section>
-<section id="calView" hidden><div class="panel"><div class="panel-head"><div><h2>Calendário de férias</h2><p>Visualização mensal dos períodos cadastrados.</p></div><div class="calendar-controls"><button id="prev">‹</button><div class="month" id="month"></div><button id="next">›</button></div></div><div class="calendar" id="calendar"></div><p class="note">Cada colaborador tem uma cor fixa. Selecione um dia para consultar os períodos de férias abaixo.</p><div class="selected-vacations"><div class="selected-head"><div><h3 id="selectedDateTitle">Detalhes do dia</h3><p id="selectedDateSubtitle">Selecione uma data no calendário.</p></div></div><div id="selectedVacationList" class="selected-list"><div class="empty">Selecione um dia para visualizar as férias.</div></div></div></div></section>
+<section id="calView" hidden><div class="panel"><div class="panel-head vacation-calendar-head"><div><h2>Calendário de férias</h2><p>Visualize ausências, retornos e coberturas da equipe.</p></div><div class="vac-calendar-tools"><div class="calendar-view-switch"><button type="button" class="active" data-vac-view="month">Mês</button><button type="button" data-vac-view="week">Semana</button><button type="button" data-vac-view="list">Lista</button></div><div class="calendar-controls"><button id="prev" aria-label="Período anterior">‹</button><div class="month" id="month"></div><button id="next" aria-label="Próximo período">›</button></div></div><div class="vac-calendar-filter"><select id="vacPersonFilter"><option value="">Toda a equipe</option></select></div></div><div class="calendar" id="calendar"></div><p class="note">Cada colaborador tem uma cor fixa. Selecione um dia para consultar os períodos de férias abaixo.</p><div class="selected-vacations"><div class="selected-head"><div><h3 id="selectedDateTitle">Detalhes do dia</h3><p id="selectedDateSubtitle">Selecione uma data no calendário.</p></div></div><div id="selectedVacationList" class="selected-list"><div class="empty">Selecione um dia para visualizar as férias.</div></div></div></div></section>
 </main><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script>
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const staffKey="escala_staff_v3",vacKey="escala_vac_v3";
@@ -138,10 +152,44 @@ let selectedVacationDate=new Date().toISOString().slice(0,10);
 const vacationPalette=["#3478C8","#D97742","#299B78","#8B68C7","#C34F76","#A88925","#328D9C","#6D7FCE","#B45D37","#4C956C","#A35D9A","#637381"];
 function personColor(id){let n=0;for(let i=0;i<String(id||"").length;i++)n=(n*31+String(id).charCodeAt(i))>>>0;return vacationPalette[n%vacationPalette.length]}
 function renderSelectedVacations(){const date=selectedVacationDate,dt=new Date(date+"T12:00:00");$("selectedDateTitle").textContent=dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});const list=vacations.filter(v=>v.start<=date&&v.end>=date&&v.status!=="Cancelada");$("selectedDateSubtitle").textContent=list.length?list.length+" colaborador(es) de férias nesta data":"Nenhum período de férias cadastrado para esta data";$("selectedVacationList").innerHTML=list.length?list.map(v=>{const p=people.find(x=>x.id===v.personId)||{},color=personColor(v.personId);return '<div class="vacation-detail" style="--person-color:'+color+'"><div class="vacation-color"></div><div><div class="vacation-name">'+esc(p.name||"Colaborador")+' · '+esc(p.role||"")+'</div><div class="vacation-meta">'+v.start.split("-").reverse().join("/")+' a '+v.end.split("-").reverse().join("/")+' · '+days(v.start,v.end)+' dias'+(v.notes?' · '+esc(v.notes):'')+'</div></div><span class="vacation-status">'+esc(v.status)+'</span></div>'}).join(""):'<div class="empty">Nenhum colaborador está de férias neste dia.</div>'}
-function renderCalendar(){const cal=$("calendar"),y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7,total=Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7;$("month").textContent=viewDate.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});cal.innerHTML=["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].map(w=>'<div class="weekday">'+w+'</div>').join("");for(let i=0;i<total;i++){const d=new Date(y,m,i-offset+1),key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),cell=document.createElement("div");cell.className="day"+(d.getMonth()!==m?" out":"")+(key===new Date().toISOString().slice(0,10)?" today":"")+(key===selectedVacationDate?" selected":"");cell.innerHTML='<div class="daynum">'+d.getDate()+'</div>';cell.onclick=()=>{selectedVacationDate=key;renderCalendar()};const events=vacations.filter(v=>v.start<=key&&v.end>=key&&v.status!=="Cancelada");const shown=[];events.forEach(v=>{if(shown.includes(v.personId))return;shown.push(v.personId);const el=document.createElement("div");el.className="event";el.style.setProperty("--person-color",personColor(v.personId));const p=people.find(x=>x.id===v.personId)||{};el.title=(p.name||"Colaborador")+" · férias";cell.append(el)});if(events.length>3){const more=document.createElement("div");more.style.cssText="font-size:8px;color:#64748b";more.textContent="+"+(events.length-3);cell.append(more)}cal.append(cell)}renderSelectedVacations()}
+let vacationCalendarMode="month";
+function renderCalendar(){
+ const cal=$("calendar"),y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7;
+ const personFilter=$("vacPersonFilter")?.value||"";
+ const visible=vacations.filter(v=>v.status!=="Cancelada"&&(!personFilter||v.personId===personFilter));
+ $("month").textContent=vacationCalendarMode==="week"?"Semana de "+selectedVacationDate.split("-").reverse().join("/") :viewDate.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+ cal.innerHTML="";
+ const makeDay=(d)=>{
+  const key=dateKeyLocal(d),cell=document.createElement("div"),events=visible.filter(v=>v.start<=key&&v.end>=key);
+  cell.className="day"+(d.getMonth()!==m?" out":"")+(key===new Date().toISOString().slice(0,10)?" today":"")+(key===selectedVacationDate?" selected":"");
+  cell.innerHTML='<div class="daynum">'+d.getDate()+'</div>';
+  cell.onclick=()=>{selectedVacationDate=key;renderCalendar()};
+  events.forEach(v=>{const p=people.find(x=>x.id===v.personId)||{},el=document.createElement("div");el.className="event";el.style.setProperty("--person-color",personColor(v.personId));el.title=(p.name||"Colaborador")+" · "+(v.cover||"Sem substituto");el.textContent=p.name||"Colaborador";cell.append(el)});
+  if(events.length>2){const more=document.createElement("small");more.textContent="+"+(events.length-2)+" pessoas";cell.append(more)}
+  return cell;
+ };
+ if(vacationCalendarMode==="month"){
+  cal.className="calendar";["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].forEach(w=>{const x=document.createElement("div");x.className="weekday";x.textContent=w;cal.append(x)});
+  const total=Math.ceil((offset+new Date(y,m+1,0).getDate())/7)*7;for(let i=0;i<total;i++)cal.append(makeDay(new Date(y,m,i-offset+1)));
+ }else if(vacationCalendarMode==="week"){
+  cal.className="calendar vacation-week";const base=new Date(selectedVacationDate+"T12:00:00");base.setDate(base.getDate()-((base.getDay()+6)%7));
+  ["SEG","TER","QUA","QUI","SEX","SÁB","DOM"].forEach((w,i)=>{const x=document.createElement("div");x.className="weekday";x.textContent=w+" "+new Date(base.getFullYear(),base.getMonth(),base.getDate()+i).getDate();cal.append(x)});
+  for(let i=0;i<7;i++)cal.append(makeDay(new Date(base.getFullYear(),base.getMonth(),base.getDate()+i)));
+ }else{
+  cal.className="calendar vacation-list";const last=new Date(y,m+1,0).getDate();
+  for(let i=1;i<=last;i++){const d=new Date(y,m,i),key=dateKeyLocal(d);if(visible.some(v=>v.start<=key&&v.end>=key))cal.append(makeDay(d))}
+  if(!cal.children.length)cal.innerHTML='<div class="empty">Nenhuma férias programada neste período.</div>';
+ }
+ document.querySelectorAll("[data-vac-view]").forEach(b=>b.classList.toggle("active",b.dataset.vacView===vacationCalendarMode));
+ renderSelectedVacations();
+}
+function dateKeyLocal(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+
 document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["team","vac","cal"].forEach(x=>$(x+"View").hidden=x!==b.dataset.tab);if(b.dataset.tab==="vac")renderVac();if(b.dataset.tab==="cal")renderCalendar()});
 ["search","roleFilter","activeFilter"].forEach(id=>$(id).addEventListener(id==="search"?"input":"change",renderPeople));$("yearFilter").onchange=$("vacStatusFilter").onchange=renderVac;
-$("prev").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderCalendar()};$("next").onclick=()=>{viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderCalendar()};
+const vacPersonFilter=$("vacPersonFilter");if(vacPersonFilter){vacPersonFilter.innerHTML='<option value="">Toda a equipe</option>'+people.filter(p=>p.active==="Ativo").map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join("");vacPersonFilter.onchange=renderCalendar;}
+document.querySelectorAll("[data-vac-view]").forEach(b=>b.onclick=()=>{vacationCalendarMode=b.dataset.vacView;renderCalendar()});
+$("prev").onclick=()=>{if(vacationCalendarMode==="week"){const d=new Date(selectedVacationDate+"T12:00:00");d.setDate(d.getDate()-7);selectedVacationDate=dateKeyLocal(d);viewDate=new Date(d.getFullYear(),d.getMonth(),1)}else viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()-1,1);renderCalendar()};$("next").onclick=()=>{if(vacationCalendarMode==="week"){const d=new Date(selectedVacationDate+"T12:00:00");d.setDate(d.getDate()+7);selectedVacationDate=dateKeyLocal(d);viewDate=new Date(d.getFullYear(),d.getMonth(),1)}else viewDate=new Date(viewDate.getFullYear(),viewDate.getMonth()+1,1);renderCalendar()};
 $("importBtn").onclick=()=>$("file").click();$("file").onchange=e=>{const file=e.target.files[0];if(!file)return;if(!window.XLSX){alert("Não foi possível carregar a biblioteca Excel.");return}const reader=new FileReader();reader.onload=ev=>{try{const wb=XLSX.read(ev.target.result,{type:"array"});const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:""});let count=0;rows.forEach(row=>{const get=(...names)=>{const k=Object.keys(row).find(k=>names.includes(k.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim()));return k?row[k]:""};const name=String(get("nome","colaborador","nome completo")).trim();if(!name)return;const role=String(get("cargo","funcao","função")||"ATA").trim(),region=String(get("regiao","região")||"").trim(),old=people.find(p=>p.name.toLowerCase()===name.toLowerCase());const p={id:old?.id||"p"+Date.now()+count,name,role,region,balance:Number(get("saldo","saldo disponivel","saldo disponível")||old?.balance||30),active:"Ativo"};if(old)people=people.map(x=>x===old?p:x);else people.push(p);count++});save();renderPeople();alert(count+" colaboradores importados/atualizados.")}catch(err){alert("Erro ao importar: "+err.message)}};reader.readAsArrayBuffer(file);e.target.value=""};
 function refreshVacationPeople(){const opts=people.filter(p=>p.active==="Ativo").map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.role)+'</option>').join("");$("vPerson").innerHTML=opts;$("vCover").innerHTML='<option value="">Selecione o substituto</option>'+opts;}refreshVacationPeople();
 renderPeople();renderVac();renderCalendar();
