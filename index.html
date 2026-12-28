@@ -529,10 +529,9 @@ function importExcelFile(file){
    const importedHolidays={};
    const holidayName=wb.SheetNames.find(n=>normText(n)==="feriados 2027");
    if(holidayName){
-    const holidayRows=XLSX.utils.sheet_to_json(wb.Sheets[holidayName],{defval:""});
-    holidayRows.forEach(row=>{
-     const keys=Object.keys(row),get=(label)=>{const k=keys.find(x=>normText(x)===normText(label));return k?row[k]:""};
-     const date=normalizeDate(get("Data")),name=String(get("Feriado")||"").trim();
+    const holidayRows=XLSX.utils.sheet_to_json(wb.Sheets[holidayName],{header:1,defval:"",raw:true});
+    holidayRows.slice(2).forEach(row=>{
+     const date=normalizeDate(row[0]),name=String(row[2]||"").trim();
      if(date&&name)importedHolidays[date]=name;
     });
    }
