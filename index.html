@@ -366,7 +366,7 @@ dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));
      <section class="panel"><div class="panel-head"><div><h2>Equipe</h2><p>Supervisores e regiões</p></div></div><div class="people-body" id="peopleList"></div></section>
     </div>
    </section>
-   <section class="panel" id="dataPage" style="margin-top:16px"><div class="panel-head"><div><h2>Dados e publicação</h2><p>Faça uma cópia dos registros ou transfira os dados para outro navegador.</p></div></div><div class="tools-body"><div class="tool-row"><span>Baixar a escala em Excel (.xlsx)</span><button class="btn btn-primary" id="exportExcelBtn">Exportar Excel</button></div><div class="tool-row"><span>Importar folgas de uma planilha Excel (.xlsx) ou CSV</span><button class="btn btn-light" id="importExcelBtn">Importar planilha</button><input id="excelInput" type="file" accept=".xlsx,.xls,.csv" hidden></div><div class="tool-row"><span>Baixar modelo de planilha para preenchimento</span><button class="btn btn-light" id="templateBtn">Baixar modelo</button></div><p class="note">Importação e exportação de Excel são feitas diretamente no navegador. Os dados ficam neste navegador; para compartilhar alterações em tempo real entre você e o coordenador, será necessário habilitar a sincronização com Supabase.</p></div></section>
+   <section class="panel" id="dataPage" style="margin-top:16px"><div class="panel-head"><div><h2>Dados e publicação</h2><p>Faça uma cópia dos registros ou transfira os dados para outro navegador.</p></div></div><div class="tools-body"><div class="tool-row"><span>Baixar a escala em Excel (.xlsx)</span><button class="btn btn-primary" id="exportExcelBtn">Exportar Excel</button></div><div class="tool-row"><span>Importar escala oficial completa (Excel do OneDrive)</span><button class="btn btn-light" id="importExcelBtn">Importar planilha</button><input id="excelInput" type="file" accept=".xlsx,.xls,.csv" hidden></div><div class="tool-row"><span>Baixar modelo de planilha para preenchimento</span><button class="btn btn-light" id="templateBtn">Baixar modelo</button></div><p class="note">Importe o arquivo oficial do OneDrive. O sistema lê a escala diária, as folgas e os feriados de 2027. Os dados importados ficam salvos neste navegador.</p></div></section>
 
    <section class="panel page-extra" id="validationPage" style="display:none;margin-top:16px">
     <div class="panel-head"><div><h2>Validação de folgas</h2><p>Confira as folgas registradas e atualize a situação de cada uma.</p></div><button class="btn btn-light" id="validationRefresh">Atualizar lista</button></div>
@@ -486,63 +486,69 @@ function importExcelFile(file){
  reader.onload=ev=>{
   try{
    const wb=XLSX.read(ev.target.result,{type:"array",cellDates:true});
-   const ws=wb.Sheets[wb.SheetNames[0]];
+   const sheetName=wb.SheetNames.find(n=>normText(n)==="escala dir. servicos")||wb.SheetNames[0];
+   const ws=wb.Sheets[sheetName];
+   if(!ws)throw Error("A aba 'Escala Dir. Serviços' não foi encontrada.");
    const matrix=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
-   const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
-   const monthMap={january:0,jan:0,fevereiro:1,february:1,feb:1,march:2,marco:2,mar:2,april:3,abril:3,apr:3,may:4,maio:4,mai:4,june:5,junho:5,jun:5,july:6,julho:6,jul:6,august:7,agosto:7,ago:7,aug:7,september:8,setembro:8,sep:8,sept:8,october:9,outubro:9,out:9,oct:9,november:10,novembro:10,nov:10,december:11,dezembro:11,dec:11,dez:11};
-   let nameRow=-1,monthRow=-1,dayRow=-1;
-   for(let r=0;r<Math.min(matrix.length,20);r++){
-    const row=(matrix[r]||[]).map(norm);
-    if(row.includes("nome")&&row.includes("regiao"))nameRow=r;
-    const monthCell=(matrix[r]||[]).find(v=>/[a-zA-ZÀ-ÿ]+\s+20\d{2}/.test(String(v||"")));
-    if(monthCell)monthRow=r;
-   }
-   if(nameRow<0)nameRow=4;
-   if(monthRow>=0)dayRow=monthRow+1;
-   else {monthRow=2;dayRow=3}
-   const nameDataStart=nameRow+1;
-   const monthHeader=matrix[monthRow]||[],dayHeader=matrix[dayRow]||[];
-   const monthForLabel=label=>{
-    const m=norm(label).match(/([a-z]+)\s+(20\d{2})/);
-    return m&&monthMap[m[1]]!==undefined?{month:monthMap[m[1]],year:Number(m[2])}:null;
-   };
-   let active=null,wide=[];
-   for(let c=0;c<Math.max(monthHeader.length,dayHeader.length);c++){
-    const found=monthForLabel(monthHeader[c]);if(found)active=found;
-    const dayValue=dayHeader[c];
-    let d=null;
-    if(active&&Number(dayValue)>=1&&Number(dayValue)<=31){
-     const candidate=new Date(active.year,active.month,Number(dayValue),12);
-     if(candidate.getFullYear()===active.year&&candidate.getMonth()===active.month&&candidate.getDate()===Number(dayValue))d=candidate;
+   const normText=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+   const monthMap={janeiro:0,fevereiro:1,marco:2,abril:3,maio:4,junho:5,julho:6,agosto:7,setembro:8,outubro:9,novembro:10,dezembro:11};
+   const title=String(matrix[0]?.[0]||"");
+   const yearMatch=title.match(/20\d{2}/);
+   const baseYear=yearMatch?Number(yearMatch[0]):2027;
+   const monthRow=matrix[2]||[],dayRow=matrix[3]||[];
+   let activeMonth=null,activeYear=baseYear-1,previousMonth=null;
+   const dateByColumn={};
+   for(let col=3;col<Math.max(monthRow.length,dayRow.length);col++){
+    const label=normText(monthRow[col]);
+    if(Object.prototype.hasOwnProperty.call(monthMap,label)){
+     const month=monthMap[label];
+     if(previousMonth!==null&&month<previousMonth)activeYear++;
+     activeMonth=month;previousMonth=month;
     }
-    if(d){
-     for(let r=nameDataStart;r<Math.min(matrix.length,nameDataStart+30);r++){
-      const row=matrix[r]||[],name=String(row[0]||"").trim(),value=norm(row[c]);
-      if(!name||!value.includes("folga"))continue;
-      const person=supervisors.find(x=>norm(x.name)===norm(name));
-      if(person)wide.push({id:"imp-"+dateKey(d)+"-"+r,date:dateKey(d),name:person.name,region:person.region,status:"Pendente",realDate:"",notes:"Importado da escala Excel"});
+    const day=Number(dayRow[col]);
+    if(activeMonth!==null&&Number.isInteger(day)&&day>=1&&day<=31){
+     const d=new Date(activeYear,activeMonth,day,12);
+     if(d.getFullYear()===activeYear&&d.getMonth()===activeMonth&&d.getDate()===day)dateByColumn[col]=dateKey(d);
+    }
+   }
+   const imported=[];
+   for(let rowIndex=5;rowIndex<matrix.length;rowIndex++){
+    const row=matrix[rowIndex]||[],name=String(row[0]||"").trim();
+    if(!name)continue;
+    const person=supervisors.find(p=>normText(p.name)===normText(name));
+    if(!person)continue;
+    for(const [col,date] of Object.entries(dateByColumn)){
+     const status=normText(row[Number(col)]);
+     if(status==="folga"){
+      imported.push({id:"official-"+date+"-"+person.name.toLowerCase().replace(/[^a-z0-9]+/g,"-"),date,name:person.name,region:person.region,status:"Pendente",realDate:"",notes:"Importado da escala oficial "+baseYear,source:"official"});
      }
     }
    }
-   let imported=wide;
-   if(!imported.length){
-    const rows=XLSX.utils.sheet_to_json(ws,{defval:""});
-    if(!rows.length)throw Error("Planilha vazia ou sem dados.");
-    imported=rows.map((row,i)=>{
-     const get=(...keys)=>{const key=Object.keys(row).find(k=>keys.includes(norm(k)));return key?row[key]:""};
-     const name=String(get("supervisor","nome")).trim(),person=supervisors.find(x=>norm(x.name)===norm(name)),date=normalizeDate(get("data prevista","data","folga"));
-     if(!person||!date)throw Error("Linha "+(i+2)+": confira a data e o nome do supervisor. Para o calendário original, mantenha Nome/Região na primeira coluna e as datas no cabeçalho.");
-     const status=String(get("situação","situacao","status")||"Pendente").trim();
-     if(!["Pendente","Confirmada","Divergente"].includes(status))throw Error("Linha "+(i+2)+": situação inválida.");
-     return {id:"imp-"+Date.now()+"-"+i,date,name:person.name,region:person.region,status,realDate:normalizeDate(get("data realizada"))||"",notes:String(get("observações","observacoes","observação","observacao")||"").trim()};
+   if(!imported.length)throw Error("Não encontrei folgas na aba de escala. Confira se o arquivo corresponde à escala oficial.");
+   const importedHolidays={};
+   const holidayName=wb.SheetNames.find(n=>normText(n)==="feriados 2027");
+   if(holidayName){
+    const holidayRows=XLSX.utils.sheet_to_json(wb.Sheets[holidayName],{defval:""});
+    holidayRows.forEach(row=>{
+     const keys=Object.keys(row),get=(label)=>{const k=keys.find(x=>normText(x)===normText(label));return k?row[k]:""};
+     const date=normalizeDate(get("Data")),name=String(get("Feriado")||"").trim();
+     if(date&&name)importedHolidays[date]=name;
     });
    }
-   if(!imported.length)throw Error("Não encontrei células marcadas como FOLGA. Confira a planilha e a aba que está sendo importada.");
-   const replace=confirm("Encontrei "+imported.length+" folga(s). OK = substituir os registros atuais. Cancelar = acrescentar aos registros atuais.");
-   records=replace?imported:records.concat(imported);
-   const seen=new Set();records=records.filter(r=>{const k=r.date+"|"+r.name;if(seen.has(k))return false;seen.add(k);return true});
-   persist();render();if(typeof renderValidation==="function")renderValidation();toast(imported.length+" folga(s) importada(s).");
-  }catch(err){alert("Não foi possível importar. "+err.message)}
+   const replace=confirm("A planilha contém "+imported.length+" folgas da escala oficial, de dezembro de "+(baseYear-1)+" a dezembro de "+baseYear+". OK = substituir os registros atuais pela escala oficial. Cancelar = mesclar sem duplicar.");
+   if(replace)records=imported;
+   else{
+    const byKey=new Map(records.map(r=>[r.date+"|"+r.name,r]));
+    imported.forEach(r=>{if(!byKey.has(r.date+"|"+r.name))byKey.set(r.date+"|"+r.name,r)});
+    records=Array.from(byKey.values());
+   }
+   Object.keys(holidays).forEach(k=>{if(k.startsWith(String(baseYear)+"-"))delete holidays[k]});
+   Object.assign(holidays,importedHolidays);
+   persist();localStorage.setItem("supervisor_schedule_holidays_v1",JSON.stringify(holidays));
+   selected=new Date(baseYear+"-01-01T12:00:00");view=new Date(baseYear,0,1);
+   render();if(typeof renderValidation==="function")renderValidation();
+   toast(imported.length+" folgas e "+Object.keys(importedHolidays).length+" feriados importados.");
+  }catch(err){alert("Não foi possível importar a escala oficial. "+err.message)}
  };
  reader.readAsArrayBuffer(file);
 }
