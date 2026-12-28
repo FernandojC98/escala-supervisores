@@ -236,49 +236,61 @@ function importExcelFile(file){
    const wb=XLSX.read(ev.target.result,{type:"array",cellDates:true});
    const ws=wb.Sheets[wb.SheetNames[0]];
    const matrix=XLSX.utils.sheet_to_json(ws,{header:1,defval:"",raw:true});
-   const monthMap={january:0,jan:0,fevereiro:1,february:1,feb:1,fevereiro:1,march:2,marco:2,março:2,mar:2,april:3,abril:3,apr:3,may:4,maio:4,mai:4,june:5,junho:5,jun:5,july:6,julho:6,jul:6,august:7,agosto:7,ago:7,aug:7,september:8,setembro:8,sep:8,sept:8,outubro:9,october:9,out:9,oct:9,november:10,novembro:10,nov:10,december:11,dezembro:11,dec:11,dez:11};
-   const monthHeader=matrix[2]||[],dayHeader=matrix[3]||[];
-   let activeMonth=null,activeYear=null,wide=[];
-   for(let c=3;c<Math.max(monthHeader.length,dayHeader.length);c++){
-    const label=String(monthHeader[c]||"").trim().toLowerCase();
-    if(label){
-     const match=label.match(/([a-záéíóúç]+)\s+(20\d{2})/i);
-     if(match&&monthMap[match[1]]!==undefined){activeMonth=monthMap[match[1]];activeYear=Number(match[2])}
+   const norm=s=>String(s??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase();
+   const monthMap={january:0,jan:0,fevereiro:1,february:1,feb:1,march:2,marco:2,mar:2,april:3,abril:3,apr:3,may:4,maio:4,mai:4,june:5,junho:5,jun:5,july:6,julho:6,jul:6,august:7,agosto:7,ago:7,aug:7,september:8,setembro:8,sep:8,sept:8,october:9,outubro:9,out:9,oct:9,november:10,novembro:10,nov:10,december:11,dezembro:11,dec:11,dez:11};
+   let nameRow=-1,monthRow=-1,dayRow=-1;
+   for(let r=0;r<Math.min(matrix.length,20);r++){
+    const row=(matrix[r]||[]).map(norm);
+    if(row.includes("nome")&&row.includes("regiao"))nameRow=r;
+    const monthCell=(matrix[r]||[]).find(v=>/[a-zA-ZÀ-ÿ]+\s+20\d{2}/.test(String(v||"")));
+    if(monthCell)monthRow=r;
+   }
+   if(nameRow<0)nameRow=4;
+   if(monthRow>=0)dayRow=monthRow+1;
+   else {monthRow=2;dayRow=3}
+   const nameDataStart=nameRow+1;
+   const monthHeader=matrix[monthRow]||[],dayHeader=matrix[dayRow]||[];
+   const monthForLabel=label=>{
+    const m=norm(label).match(/([a-z]+)\s+(20\d{2})/);
+    return m&&monthMap[m[1]]!==undefined?{month:monthMap[m[1]],year:Number(m[2])}:null;
+   };
+   let active=null,wide=[];
+   for(let c=0;c<Math.max(monthHeader.length,dayHeader.length);c++){
+    const found=monthForLabel(monthHeader[c]);if(found)active=found;
+    const dayValue=dayHeader[c];
+    let d=null;
+    if(active&&Number(dayValue)>=1&&Number(dayValue)<=31){
+     const candidate=new Date(active.year,active.month,Number(dayValue),12);
+     if(candidate.getFullYear()===active.year&&candidate.getMonth()===active.month&&candidate.getDate()===Number(dayValue))d=candidate;
     }
-    const day=Number(dayHeader[c]);
-    if(activeMonth!==null&&activeYear&&day>=1&&day<=31){
-     const d=new Date(activeYear,activeMonth,day,12);
-     if(d.getFullYear()===activeYear&&d.getMonth()===activeMonth&&d.getDate()===day){
-      for(let r=5;r<13;r++){
-       const row=matrix[r]||[],name=String(row[0]||"").trim(),region=String(row[1]||"").trim(),value=String(row[c]||"").trim().toUpperCase();
-       if(name&&value.includes("FOLGA")){
-        const person=supervisors.find(x=>x.name.toLowerCase()===name.toLowerCase());
-        if(person)wide.push({id:"imp-"+dateKey(d)+"-"+r,date:dateKey(d),name:person.name,region:person.region,status:"Pendente",realDate:"",notes:"Importado da escala Excel"});
-       }
-      }
+    if(d){
+     for(let r=nameDataStart;r<Math.min(matrix.length,nameDataStart+30);r++){
+      const row=matrix[r]||[],name=String(row[0]||"").trim(),value=norm(row[c]);
+      if(!name||!value.includes("folga"))continue;
+      const person=supervisors.find(x=>norm(x.name)===norm(name));
+      if(person)wide.push({id:"imp-"+dateKey(d)+"-"+r,date:dateKey(d),name:person.name,region:person.region,status:"Pendente",realDate:"",notes:"Importado da escala Excel"});
      }
     }
    }
-   let imported=[];
-   if(wide.length){imported=wide}
-   else{
+   let imported=wide;
+   if(!imported.length){
     const rows=XLSX.utils.sheet_to_json(ws,{defval:""});
-    if(!rows.length)throw Error("Não encontrei folgas. Use a planilha original do calendário ou o modelo de importação.");
+    if(!rows.length)throw Error("Planilha vazia ou sem dados.");
     imported=rows.map((row,i)=>{
-     const get=(...keys)=>{const key=Object.keys(row).find(k=>keys.includes(k.trim().toLowerCase()));return key?row[key]:""};
-     const name=String(get("supervisor","nome")).trim(),person=supervisors.find(x=>x.name.toLowerCase()===name.toLowerCase()),date=normalizeDate(get("data prevista","data","folga"));
-     if(!person||!date)throw Error("Linha "+(i+2)+": confira a data e o nome do supervisor.");
+     const get=(...keys)=>{const key=Object.keys(row).find(k=>keys.includes(norm(k)));return key?row[key]:""};
+     const name=String(get("supervisor","nome")).trim(),person=supervisors.find(x=>norm(x.name)===norm(name)),date=normalizeDate(get("data prevista","data","folga"));
+     if(!person||!date)throw Error("Linha "+(i+2)+": confira a data e o nome do supervisor. Para o calendário original, mantenha Nome/Região na primeira coluna e as datas no cabeçalho.");
      const status=String(get("situação","situacao","status")||"Pendente").trim();
      if(!["Pendente","Confirmada","Divergente"].includes(status))throw Error("Linha "+(i+2)+": situação inválida.");
      return {id:"imp-"+Date.now()+"-"+i,date,name:person.name,region:person.region,status,realDate:normalizeDate(get("data realizada"))||"",notes:String(get("observações","observacoes","observação","observacao")||"").trim()};
     });
    }
-   if(!imported.length)throw Error("Nenhuma folga foi encontrada. Confira se as células da planilha estão marcadas como FOLGA.");
-   const replace=confirm("Encontrei "+imported.length+" folga(s).\nOK = substituir os registros atuais.\nCancelar = acrescentar às folgas já cadastradas.");
+   if(!imported.length)throw Error("Não encontrei células marcadas como FOLGA. Confira a planilha e a aba que está sendo importada.");
+   const replace=confirm("Encontrei "+imported.length+" folga(s). OK = substituir os registros atuais. Cancelar = acrescentar aos registros atuais.");
    records=replace?imported:records.concat(imported);
    const seen=new Set();records=records.filter(r=>{const k=r.date+"|"+r.name;if(seen.has(k))return false;seen.add(k);return true});
-   persist();render();renderValidation();toast(imported.length+" folga(s) importada(s) com sucesso.");
-  }catch(err){alert("Não foi possível importar a planilha. "+err.message)}
+   persist();render();if(typeof renderValidation==="function")renderValidation();toast(imported.length+" folga(s) importada(s).");
+  }catch(err){alert("Não foi possível importar. "+err.message)}
  };
  reader.readAsArrayBuffer(file);
 }
