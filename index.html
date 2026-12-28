@@ -451,7 +451,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
  .week-calendar .day{min-height:145px}
  .calendar-list-view .day{grid-template-columns:42px minmax(0,1fr);padding:10px}
 }
-</style>
+#metrics{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1050px){#metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){#metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}</style>
 </head>
 <body>
 <div id="mobileSidebarBackdrop" aria-hidden="true"></div>
@@ -476,7 +476,8 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
    <section class="metrics" id="metrics">
     <div class="metric"><div class="metric-top"><span>SUPERVISORES</span><span class="metric-icon">♙</span></div><strong id="mPeople">8</strong><small>Equipe cadastrada</small></div>
     <div class="metric"><div class="metric-top"><span>FOLGAS NO MÊS</span><span class="metric-icon">▦</span></div><strong id="mMonth">0</strong><small>Registros no mês exibido</small></div>
-    <div class="metric"><div class="metric-top"><span>PENDENTES</span><span class="metric-icon">◷</span></div><strong id="mPending">0</strong><small>Aguardando validação</small></div>
+    <div class="metric"><div class="metric-top"><span>PENDENTES VENCIDAS</span><span class="metric-icon">◷</span></div><strong id="mPending">0</strong><small>Folgas anteriores a hoje</small></div>
+    <div class="metric"><div class="metric-top"><span>PENDENTES FUTURAS</span><span class="metric-icon">⌁</span></div><strong id="mFuture">0</strong><small>Hoje em diante</small></div>
     <div class="metric"><div class="metric-top"><span>DIVERGÊNCIAS</span><span class="metric-icon">!</span></div><strong id="mDivergent">0</strong><small>Precisam de conferência</small></div>
    </section>
    <section class="workspace" id="calendarPage">
@@ -581,11 +582,17 @@ function render(){
  renderSide();renderMetrics();
 }
 function renderMetrics(){
+ const monthPrefix=`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,"0")}`;
+ const monthRecords=records.filter(r=>typeof r.date==="string"&&r.date.startsWith(monthPrefix));
+ const todayKey=dateKey(today);
+ const pending=monthRecords.filter(r=>r.status==="Pendente");
  $("mPeople").textContent=supervisors.length;
- const monthRecords=records.filter(r=>r.date?.startsWith(`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,"0")}`));
  $("mMonth").textContent=monthRecords.length;
- $("mPending").textContent=records.filter(r=>r.status==="Pendente").length;
- $("mDivergent").textContent=records.filter(r=>r.status==="Divergente").length;
+ $("mPending").textContent=pending.filter(r=>r.date<todayKey).length;
+ $("mFuture").textContent=pending.filter(r=>r.date>=todayKey).length;
+ $("mDivergent").textContent=monthRecords.filter(r=>r.status==="Divergente").length;
+ const periodLabel=monthName(view);
+ document.querySelectorAll("#metrics .metric").forEach((card,i)=>{let note=card.querySelector("small");if(note&&i>0){const base=note.dataset.base||note.textContent;note.dataset.base=base;note.textContent=base+" · "+periodLabel;}});
 }
 function renderSide(){
  const k=dateKey(selected),dayOff=records.filter(r=>r.date===k),offNames=new Set(dayOff.map(r=>r.name)),isHoliday=!!holidays[k],working=isHoliday?[]:supervisors.filter(p=>!offNames.has(p.name));
