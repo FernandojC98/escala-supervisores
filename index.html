@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101d2d">
+<title>Escala | Supervisores</title>
+<style>
+:root{
+ --navy:#101d2d;--navy2:#17283d;--blue:#2f80c9;--blue-soft:#eaf3fb;
+ --bg:#f3f6fa;--surface:#fff;--text:#172334;--muted:#748195;--line:#e7edf3;
+ --green:#16845b;--green-bg:#e8f6ef;--amber:#a66b08;--amber-bg:#fff4dc;
+ --red:#b84c3c;--red-bg:#fff0ed;--shadow:0 12px 35px rgba(24,43,66,.07);
+}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}
+.app{min-height:100vh;display:grid;grid-template-columns:248px 1fr}
+.sidebar{background:linear-gradient(180deg,var(--navy),#14263a);color:#fff;padding:26px 18px;display:flex;flex-direction:column;gap:28px}
+.brand{display:flex;align-items:center;gap:11px;padding:0 8px}
+.brand-mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4ca2e8,#1766a8);display:grid;place-items:center;font-weight:800;font-size:17px;box-shadow:0 7px 18px #0b6cb455}
+.brand strong{display:block;font-size:15px;letter-spacing:.2px}.brand small{display:block;color:#9eb0c4;font-size:11px;margin-top:2px}
+.nav-label{color:#7f94aa;text-transform:uppercase;font-size:10px;font-weight:800;letter-spacing:1.2px;padding:0 10px;margin-bottom:7px}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#c7d3df;font-weight:600;margin:3px 0}
+.nav-item.active{background:#24415e;color:#fff;box-shadow:inset 3px 0 #55a8ec}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.side-bottom{margin-top:auto;border-top:1px solid #ffffff18;padding:16px 8px 0;color:#8fa3b8;font-size:11px}
+.main{min-width:0}
+.topbar{height:72px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.breadcrumb{color:var(--muted);font-size:12px}.breadcrumb b{color:var(--text)}
+.user{display:flex;align-items:center;gap:10px;font-weight:700;font-size:12px}.avatar{width:34px;height:34px;border-radius:50%;background:#e8f1fa;color:#236ba5;display:grid;place-items:center;font-weight:800}
+.content{max-width:1440px;margin:auto;padding:30px 34px 42px}
+.heading{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:24px}
+.eyebrow{font-size:11px;color:var(--blue);font-weight:800;text-transform:uppercase;letter-spacing:1.1px}
+h1{font-size:27px;letter-spacing:-.7px;margin:4px 0 5px}.subtitle{color:var(--muted);margin:0}
+.btn{padding:10px 15px;border-radius:9px;font-weight:700;font-size:12px;display:inline-flex;align-items:center;gap:8px;transition:.15s}
+.btn-primary{background:var(--blue);color:#fff;box-shadow:0 5px 13px #2f80c933}.btn-primary:hover{background:#216eae;transform:translateY(-1px)}
+.btn-light{background:#f0f4f8;color:#314357}.btn-light:hover{background:#e6edf4}
+.btn-danger{background:var(--red-bg);color:var(--red)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.metric{background:var(--surface);border:1px solid var(--line);border-radius:13px;padding:17px 18px;box-shadow:var(--shadow)}
+.metric-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;font-weight:700}
+.metric-icon{width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue);font-size:15px}
+.metric strong{display:block;font-size:25px;letter-spacing:-.7px;margin-top:8px}.metric small{display:block;color:var(--muted);font-size:10px;margin-top:2px}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:16px;align-items:start}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);min-width:0}
+.panel-head{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.panel-head h2{font-size:14px;margin:0}.panel-head p{font-size:11px;color:var(--muted);margin:3px 0 0}
+.calendar-controls{display:flex;align-items:center;gap:8px}.month-label{font-size:15px;font-weight:800;min-width:150px;text-align:center;text-transform:capitalize}
+.icon-btn{width:32px;height:32px;border-radius:8px;background:#f1f5f8;color:#43566b;font-size:17px}
+.calendar-wrap{padding:14px 16px 18px}
+.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.weekday{text-align:center;color:#8a97a7;font-size:10px;text-transform:uppercase;font-weight:800;padding:7px 0}
+.day{border:1px solid #edf1f5;border-radius:9px;min-height:112px;padding:8px 7px;background:#fff;min-width:0;cursor:pointer;transition:.12s}
+.day:hover{border-color:#a8cce9;background:#fbfdff}.day.outside{background:#fafbfd;color:#b5bfca}.day.selected{border:1.5px solid var(--blue);background:#f5faff}.day.today .date-num{background:var(--navy);color:#fff}
+.date-num{display:inline-grid;place-items:center;width:25px;height:25px;border-radius:8px;font-size:11px;font-weight:800;margin-bottom:5px}
+.day-holiday{font-size:9px;color:var(--red);background:var(--red-bg);border-radius:4px;padding:3px 4px;margin:2px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.event{font-size:9px;font-weight:700;border-radius:5px;padding:3px 5px;margin:3px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:var(--green-bg);color:var(--green)}
+.event.pending{background:var(--amber-bg);color:var(--amber)}.event.divergent{background:var(--red-bg);color:var(--red)}
+.legend{display:flex;flex-wrap:wrap;gap:13px;padding:12px 2px 0;color:var(--muted);font-size:10px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.right-col{display:flex;flex-direction:column;gap:14px}
+.detail-body{padding:17px 18px}
+.date-title{font-size:16px;font-weight:800;text-transform:capitalize}.date-sub{font-size:11px;color:var(--muted);margin-top:3px}
+.detail-list{margin-top:14px;display:flex;flex-direction:column;gap:9px}
+.detail-item{border:1px solid var(--line);border-radius:9px;padding:10px}
+.detail-item-top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.detail-item strong{font-size:11px}.detail-item small{display:block;color:var(--muted);font-size:10px;margin-top:3px}
+.status{font-size:9px;font-weight:800;border-radius:20px;padding:4px 7px;white-space:nowrap}.status.confirmed{background:var(--green-bg);color:var(--green)}.status.pending{background:var(--amber-bg);color:var(--amber)}.status.divergent{background:var(--red-bg);color:var(--red)}
+.edit-link{font-size:10px;color:var(--blue);font-weight:800;background:none;padding:7px 0 0}
+.empty{padding:18px 10px;text-align:center;color:var(--muted);font-size:11px;background:#f8fafc;border-radius:9px}
+.people-body{padding:5px 18px 12px}.person{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid #eff2f5}.person:last-child{border:0}
+.person-name{font-size:11px;font-weight:700}.person-region{font-size:10px;color:var(--muted);margin-top:2px}.region-tag{font-size:9px;color:#47627c;background:#edf3f8;padding:4px 7px;border-radius:20px}
+.tools-body{padding:15px 18px}.tool-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #eff2f5}.tool-row:last-child{border:0}.tool-row span{font-size:11px;font-weight:600}
+.note{font-size:10px;color:var(--muted);line-height:1.55;margin:12px 0 0}
+footer{color:#8a97a7;text-align:center;font-size:10px;padding:24px}
+dialog{border:0;border-radius:16px;padding:0;width:min(480px,calc(100% - 24px));box-shadow:0 25px 80px #071a2e55}dialog::backdrop{background:#0b1b2bcc;backdrop-filter:blur(3px)}
+.modal-head{padding:20px 22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}.modal-head h2{margin:0;font-size:16px}.close{background:#f0f4f7;border-radius:8px;width:30px;height:30px;color:#506174}
+.modal-body{padding:18px 22px}.field{margin-bottom:13px}.field label{display:block;font-size:11px;font-weight:800;margin-bottom:5px;color:#405166}
+.field input,.field select,.field textarea{width:100%;border:1px solid #dce4ec;border-radius:8px;padding:10px 11px;background:#fff;color:var(--text);outline:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:#6aa9dc;box-shadow:0 0 0 3px #2f80c91a}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.modal-actions{padding:14px 22px 20px;display:flex;justify-content:space-between;gap:8px}
+.toast{position:fixed;right:22px;bottom:22px;background:#142b40;color:white;padding:12px 16px;border-radius:10px;box-shadow:var(--shadow);font-size:12px;opacity:0;transform:translateY(10px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:1100px){.app{grid-template-columns:210px 1fr}.workspace{grid-template-columns:minmax(0,1fr) 280px}.content{padding:24px 22px}.topbar{padding:0 22px}}
+@media(max-width:850px){.app{grid-template-columns:1fr}.sidebar{display:none}.topbar{height:58px;padding:0 16px}.content{padding:20px 14px}.metrics{grid-template-columns:repeat(2,1fr)}.workspace{grid-template-columns:1fr}.right-col{display:grid;grid-template-columns:1fr 1fr}.day{min-height:95px}}
+@media(max-width:560px){.heading{display:block}.heading .btn{margin-top:15px}.metrics{gap:8px}.metric{padding:13px}.metric strong{font-size:22px}.panel-head{padding:14px}.calendar-wrap{padding:9px}.calendar{gap:3px}.day{min-height:78px;padding:4px 3px;border-radius:6px}.date-num{width:21px;height:21px;font-size:10px;margin-bottom:2px}.event{font-size:8px;padding:2px 3px}.weekday{font-size:8px}.day-holiday{font-size:8px;padding:2px}.right-col{display:flex}.month-label{min-width:125px;font-size:13px}.form-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="app">
+ <aside class="sidebar">
+  <div class="brand"><div class="brand-mark">E</div><div><strong>ESCALA</strong><small>Gestão de supervisores</small></div></div>
+  <div><div class="nav-label">Gestão</div><div class="nav-item active"><span class="nav-icon">▦</span>Calendário</div><div class="nav-item"><span class="nav-icon">✓</span>Validação de folgas</div><div class="nav-item"><span class="nav-icon">♙</span>Supervisores</div></div>
+  <div><div class="nav-label">Sistema</div><div class="nav-item"><span class="nav-icon">⇅</span>Importar / Exportar</div></div>
+  <div class="side-bottom">Escala de Supervisores<br>Planejamento e acompanhamento 5x2</div>
+ </aside>
+ <div class="main">
+  <div class="topbar"><div class="breadcrumb">Gestão operacional&nbsp; / &nbsp;<b>Escala de supervisores</b></div><div class="user"><div class="avatar">ES</div><span>Administração</span></div></div>
+  <main class="content">
+   <div class="heading"><div><div class="eyebrow">Painel de controle</div><h1>Escala de supervisores</h1><p class="subtitle">Acompanhe as folgas programadas e a validação semanal da equipe.</p></div><button class="btn btn-primary" id="newBtn">＋ Registrar folga</button></div>
+   <section class="metrics">
+    <div class="metric"><div class="metric-top"><span>SUPERVISORES</span><span class="metric-icon">♙</span></div><strong id="mPeople">8</strong><small>Equipe cadastrada</small></div>
+    <div class="metric"><div class="metric-top"><span>FOLGAS NO MÊS</span><span class="metric-icon">▦</span></div><strong id="mMonth">0</strong><small>Registros no mês exibido</small></div>
+    <div class="metric"><div class="metric-top"><span>PENDENTES</span><span class="metric-icon">◷</span></div><strong id="mPending">0</strong><small>Aguardando validação</small></div>
+    <div class="metric"><div class="metric-top"><span>DIVERGÊNCIAS</span><span class="metric-icon">!</span></div><strong id="mDivergent">0</strong><small>Precisam de conferência</small></div>
+   </section>
+   <section class="workspace">
+    <div class="panel">
+     <div class="panel-head"><div><h2>Calendário de folgas</h2><p>Selecione uma data para consultar os registros.</p></div><div class="calendar-controls"><button class="icon-btn" id="prev" aria-label="Mês anterior">‹</button><div class="month-label" id="monthLabel"></div><button class="icon-btn" id="next" aria-label="Próximo mês">›</button></div></div>
+     <div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#16845b"></i>Confirmada</span><span><i class="dot" style="background:#d69a26"></i>Pendente</span><span><i class="dot" style="background:#c45b4c"></i>Divergente</span><span><i class="dot" style="background:#c45b4c"></i>Feriado nacional</span></div></div>
+    </div>
+    <div class="right-col">
+     <section class="panel"><div class="panel-head"><div><h2>Detalhes do dia</h2><p>Folgas e observações</p></div></div><div class="detail-body"><div class="date-title" id="selectedTitle"></div><div class="date-sub" id="selectedSub"></div><div class="detail-list" id="dayList"></div><button class="btn btn-light" style="width:100%;justify-content:center;margin-top:12px" id="addSelected">＋ Adicionar folga nesta data</button></div></section>
+     <section class="panel"><div class="panel-head"><div><h2>Equipe</h2><p>Supervisores e regiões</p></div></div><div class="people-body" id="peopleList"></div></section>
+    </div>
+   </section>
+   <section class="panel" style="margin-top:16px"><div class="panel-head"><div><h2>Dados e publicação</h2><p>Faça uma cópia dos registros ou transfira os dados para outro navegador.</p></div></div><div class="tools-body"><div class="tool-row"><span>Exportar registros para arquivo JSON</span><button class="btn btn-light" id="exportBtn">Exportar dados</button></div><div class="tool-row"><span>Importar registros de um arquivo JSON</span><button class="btn btn-light" id="importBtn">Importar dados</button><input id="fileInput" type="file" accept=".json,application/json" hidden></div><p class="note">Esta versão funciona sem servidor e salva os registros no navegador utilizado. Para que você e o coordenador vejam e atualizem os mesmos dados em aparelhos diferentes, será necessário conectar o site ao Supabase. Os registros não são enviados automaticamente para outras pessoas.</p></div></section>
+   <footer>Escala de Supervisores · Ferramenta interna de acompanhamento</footer>
+  </main>
+ </div>
+</div>
+<dialog id="modal">
+ <form id="eventForm">
+  <div class="modal-head"><h2 id="modalTitle">Registrar folga</h2><button type="button" class="close" id="closeModal">×</button></div>
+  <div class="modal-body">
+   <div class="field"><label for="date">Data da folga</label><input id="date" type="date" required></div>
+   <div class="field"><label for="person">Supervisor</label><select id="person" required></select></div>
+   <div class="form-grid"><div class="field"><label for="status">Validação</label><select id="status"><option value="Pendente">Pendente</option><option value="Confirmada">Confirmada</option><option value="Divergente">Divergente</option></select></div><div class="field"><label for="realDate">Data realizada</label><input id="realDate" type="date"></div></div>
+   <div class="field"><label for="notes">Observações</label><textarea id="notes" rows="2" placeholder="Informe ajustes ou justificativas, se necessário"></textarea></div>
+  </div>
+  <div class="modal-actions"><button type="button" class="btn btn-danger" id="deleteBtn" style="display:none">Excluir registro</button><div style="display:flex;gap:8px;margin-left:auto"><button type="button" class="btn btn-light" id="cancelBtn">Cancelar</button><button type="submit" class="btn btn-primary">Salvar registro</button></div></div>
+ </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script>
+const supervisors=[
+ {name:"Vilmar Antonio",region:"SUL"},{name:"Lucas Augusto Fagundes Tups",region:"SUL"},
+ {name:"Higor Jose Pereira Guimaraes",region:"CO"},{name:"Renato Goncalves",region:"MG/BA"},
+ {name:"Paulo Vitor Prudêncio de Queiroz",region:"RJ/ES"},{name:"Marcus Cordeiro Silva Leal",region:"NO/NE"},
+ {name:"Francisco Ferreira Da Silva",region:"SP"},{name:"Osmir Ferreira de Almeida",region:"SP"}
+];
+const holidays={"2026-12-25":"Natal","2027-01-01":"Confraternização Universal","2027-03-26":"Paixão de Cristo","2027-04-21":"Tiradentes","2027-05-01":"Dia do Trabalho","2027-09-07":"Independência do Brasil","2027-10-12":"Nossa Senhora Aparecida","2027-11-02":"Finados","2027-11-15":"Proclamação da República","2027-11-20":"Consciência Negra","2027-12-25":"Natal"};
+const $=id=>document.getElementById(id), dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let today=new Date(),view=new Date(today.getFullYear(),today.getMonth(),1),selected=new Date(today.getFullYear(),today.getMonth(),today.getDate()),editingId=null;
+let records=[];try{records=JSON.parse(localStorage.getItem("supervisor_schedule_pro_v1")||"[]");if(!Array.isArray(records))records=[]}catch{records=[]}
+function persist(){localStorage.setItem("supervisor_schedule_pro_v1",JSON.stringify(records))}
+function toast(msg){let t=$("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2400)}
+function monthName(d){return d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"})}
+function render(){
+ $("monthLabel").textContent=monthName(view);
+ const cal=$("calendar");cal.innerHTML="";
+ ["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"].forEach(w=>{let x=document.createElement("div");x.className="weekday";x.textContent=w;cal.append(x)});
+ const first=new Date(view.getFullYear(),view.getMonth(),1),offset=(first.getDay()+6)%7,last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),total=Math.ceil((offset+last)/7)*7;
+ for(let i=0;i<total;i++){
+  const d=new Date(view.getFullYear(),view.getMonth(),i-offset+1),k=dateKey(d),cell=document.createElement("div");
+  cell.className="day"+(d.getMonth()!==view.getMonth()?" outside":"")+(k===dateKey(selected)?" selected":"")+(k===dateKey(today)?" today":"");
+  cell.setAttribute("role","button");cell.setAttribute("tabindex","0");cell.setAttribute("aria-label",d.toLocaleDateString("pt-BR"));
+  cell.onclick=()=>{selected=d;render()};
+  cell.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();selected=d;render()}};
+  const n=document.createElement("div");n.className="date-num";n.textContent=d.getDate();cell.append(n);
+  if(holidays[k]){let h=document.createElement("div");h.className="day-holiday";h.textContent=holidays[k];cell.append(h)}
+  records.filter(r=>r.date===k).slice(0,3).forEach(r=>{let ev=document.createElement("div");ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"");ev.textContent=r.name.split(" ")[0]+" · folga";cell.append(ev)});
+  const count=records.filter(r=>r.date===k).length;if(count>3){let more=document.createElement("div");more.className="muted";more.style.fontSize="9px";more.textContent=`+${count-3} registros`;cell.append(more)}
+  cal.append(cell);
+ }
+ renderSide();renderMetrics();
+}
+function renderMetrics(){
+ $("mPeople").textContent=supervisors.length;
+ const monthRecords=records.filter(r=>r.date?.startsWith(`${view.getFullYear()}-${String(view.getMonth()+1).padStart(2,"0")}`));
+ $("mMonth").textContent=monthRecords.length;
+ $("mPending").textContent=records.filter(r=>r.status==="Pendente").length;
+ $("mDivergent").textContent=records.filter(r=>r.status==="Divergente").length;
+}
+function renderSide(){
+ $("selectedTitle").textContent=selected.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
+ $("selectedSub").textContent=holidays[dateKey(selected)]?`Feriado nacional · ${holidays[dateKey(selected)]}`:"Registros programados para esta data";
+ const list=$("dayList");list.innerHTML="";
+ const items=records.filter(r=>r.date===dateKey(selected));
+ if(!items.length){list.innerHTML='<div class="empty">Nenhuma folga registrada para esta data.</div>'}
+ items.forEach(r=>{
+  const el=document.createElement("div");el.className="detail-item";
+  const cls=r.status==="Confirmada"?"confirmed":r.status==="Divergente"?"divergent":"pending";
+  el.innerHTML=`<div class="detail-item-top"><div><strong>${safe(r.name)}</strong><small>${safe(r.region)}${r.realDate?" · Realizada em "+safe(r.realDate.split("-").reverse().join("/")):""}</small></div><span class="status ${cls}">${safe(r.status)}</span></div>${r.notes?`<small>${safe(r.notes)}</small>`:""}<button class="edit-link" data-edit="${safe(r.id)}">Editar registro →</button>`;
+  list.append(el);
+ });
+ list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(b.dataset.edit));
+ $("peopleList").innerHTML=supervisors.map(p=>`<div class="person"><div><div class="person-name">${safe(p.name)}</div><div class="person-region">Supervisor</div></div><span class="region-tag">${safe(p.region)}</span></div>`).join("");
+}
+function openModal(id=null){
+ editingId=id;const r=records.find(x=>x.id===id);
+ $("modalTitle").textContent=r?"Editar folga":"Registrar folga";
+ $("date").value=r?.date||dateKey(selected);$("person").value=r?.name||supervisors[0].name;
+ $("status").value=r?.status||"Pendente";$("realDate").value=r?.realDate||"";$("notes").value=r?.notes||"";
+ $("deleteBtn").style.display=r?"inline-flex":"none";$("modal").showModal();
+}
+supervisors.forEach(p=>{let o=document.createElement("option");o.value=p.name;o.textContent=`${p.name} — ${p.region}`;$("person").append(o)});
+$("prev").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
+$("next").onclick=()=>{view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
+$("newBtn").onclick=$("addSelected").onclick=()=>openModal();
+$("closeModal").onclick=$("cancelBtn").onclick=()=>$("modal").close();
+$("eventForm").onsubmit=e=>{
+ e.preventDefault();const name=$("person").value,p=supervisors.find(x=>x.name===name),d=$("date").value;
+ const obj={id:editingId||crypto.randomUUID?.()||String(Date.now()),date:d,name,region:p.region,status:$("status").value,realDate:$("realDate").value,notes:$("notes").value.trim()};
+ if(editingId)records=records.map(x=>x.id===editingId?obj:x);else records.push(obj);
+ selected=new Date(d+"T12:00:00");view=new Date(selected.getFullYear(),selected.getMonth(),1);persist();$("modal").close();render();toast("Registro salvo com sucesso.");
+};
+$("deleteBtn").onclick=()=>{if(editingId&&confirm("Deseja excluir este registro?")){records=records.filter(x=>x.id!==editingId);persist();$("modal").close();render();toast("Registro excluído.")}};
+$("exportBtn").onclick=()=>{const blob=new Blob([JSON.stringify(records,null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="escala-supervisores.json";a.click();URL.revokeObjectURL(url);toast("Arquivo exportado.")};
+$("importBtn").onclick=()=>$("fileInput").click();
+$("fileInput").onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();records=data;persist();render();toast("Dados importados.")}catch{toast("Não foi possível importar esse arquivo.")}e.target.value=""};
+render();
+</script>
+</body>
+</html>
