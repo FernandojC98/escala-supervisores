@@ -58,7 +58,42 @@ h1{font-size:27px;letter-spacing:-.7px;margin:4px 0 5px}.subtitle{color:var(--mu
 .event.pending{background:var(--amber-bg);color:var(--amber)}.event.divergent{background:var(--red-bg);color:var(--red)}
 .legend{display:flex;flex-wrap:wrap;gap:13px;padding:12px 2px 0;color:var(--muted);font-size:10px}
 /* Calendar refinement */
+
+/* Calendar visual hierarchy refresh */
+.panel{border-radius:16px}
+.panel-head{padding:20px 22px}
+.panel-head h2{font-size:15px;letter-spacing:-.2px}
+.panel-head p{font-size:11px;margin-top:5px}
 .calendar-wrap{padding:18px 20px 20px}
+.calendar{gap:10px}
+.weekday{font-size:10px;letter-spacing:1px;padding:8px 0 12px;color:#7b8ba0}
+.day{min-height:150px;padding:11px 10px;border-radius:13px;border:1px solid #e3eaf1;background:linear-gradient(180deg,#fff 0%,#fbfcfe 100%);gap:5px;box-shadow:0 2px 5px rgba(20,40,60,.025)}
+.day:hover{border-color:#9fc3e1;box-shadow:0 7px 18px rgba(28,77,117,.08);transform:translateY(-2px)}
+.day.outside{background:#f6f8fa;opacity:.72}
+.day.selected{border:2px solid #2f80c9;background:#f5faff;box-shadow:0 0 0 3px rgba(47,128,201,.10)}
+.calendar-day-top{margin-bottom:3px}
+.date-num{width:30px;height:30px;border-radius:9px;background:#eef3f7;color:#233b52;font-size:12px}
+.day.today .date-num{background:#173b5e;color:#fff}
+.today-label{font-size:8px;letter-spacing:.8px;background:#173b5e;padding:5px 7px}
+.calendar-summary{font-size:9px;line-height:1.35;padding:7px 8px;border-radius:7px;margin-top:2px}
+.calendar-summary b{font-size:13px;margin-right:4px}
+.off-summary{background:#fff3d9;color:#95620a}
+.work-summary{background:#e8f4ed;color:#16724a}
+.calendar-no-data{margin-top:5px;padding:8px 7px;border-radius:7px;background:#f1f4f7;color:#8997a5;font-size:9px;line-height:1.4}
+.event{font-size:9px;padding:5px 7px;border-radius:6px}
+.calendar-more{font-size:9px;padding:3px 6px;color:#8b5b06}
+.day-holiday{padding:7px 8px;font-size:9px;border-radius:7px;font-weight:800}
+.legend{padding:16px 2px 2px;gap:18px;font-size:10px}
+.detail-body{padding:20px}
+.date-title{font-size:17px;letter-spacing:-.3px}
+.detail-item{padding:12px;border-radius:11px}
+.selected-group{padding:13px;border-radius:12px}
+.selected-group-head{font-size:12px}
+.selected-person{font-size:11px;padding:10px 0}
+.people-body{padding:8px 20px 14px}
+.person{padding:12px 0}
+@media(max-width:700px){.calendar-wrap{padding:10px}.calendar{gap:5px}.day{min-height:112px;padding:6px 5px;gap:3px}.date-num{width:25px;height:25px;font-size:10px}.calendar-summary{font-size:8px;padding:5px 4px}.calendar-summary b{font-size:10px}.event{font-size:7px;padding:3px}.calendar-no-data{font-size:7px;padding:5px 3px}.panel-head{padding:14px}}
+
 .calendar{gap:9px}
 .day{min-height:145px;padding:10px 9px;border-radius:13px;display:flex;flex-direction:column;align-items:stretch;gap:3px}
 .calendar-day-top{display:flex;align-items:center;justify-content:space-between}
@@ -229,7 +264,7 @@ function render(){
  const first=new Date(view.getFullYear(),view.getMonth(),1),offset=(first.getDay()+6)%7,last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate(),total=Math.ceil((offset+last)/7)*7;
  for(let i=0;i<total;i++){
   const d=new Date(view.getFullYear(),view.getMonth(),i-offset+1),k=dateKey(d),cell=document.createElement("div");
-  const dayRecords=records.filter(r=>r.date===k),offNames=new Set(dayRecords.map(r=>r.name)),working=holidays[k]?[]:supervisors.filter(p=>!offNames.has(p.name));
+  const dayRecords=records.filter(r=>r.date===k),offNames=new Set(dayRecords.map(r=>r.name)),hasSchedule=dayRecords.length>0,working=hasSchedule&&!holidays[k]?supervisors.filter(p=>!offNames.has(p.name)):[];
   cell.className="day"+(d.getMonth()!==view.getMonth()?" outside":"")+(k===dateKey(selected)?" selected":"")+(k===dateKey(today)?" today":"");
   cell.setAttribute("role","button");cell.setAttribute("tabindex","0");cell.setAttribute("aria-label",d.toLocaleDateString("pt-BR"));
   cell.onclick=()=>{selected=d;render()};
@@ -239,15 +274,13 @@ function render(){
   if(k===dateKey(today)){const tag=document.createElement("span");tag.className="today-label";tag.textContent="HOJE";top.append(tag)}
   cell.append(top);
   if(holidays[k]){let hol=document.createElement("div");hol.className="day-holiday";hol.textContent=holidays[k];cell.append(hol)}
-  if(dayRecords.length){
-   const off=document.createElement("div");off.className="calendar-summary off-summary";off.innerHTML='<b>'+dayRecords.length+'</b> de folga';cell.append(off);
+  if(hasSchedule){
+   const off=document.createElement("div");off.className="calendar-summary off-summary";off.innerHTML='<b>'+dayRecords.length+'</b> '+(dayRecords.length===1?'supervisor de folga':'supervisores de folga');cell.append(off);
+   if(!holidays[k]){const work=document.createElement("div");work.className="calendar-summary work-summary";work.innerHTML='<b>'+working.length+'</b> previstos para trabalhar';cell.append(work)}
    dayRecords.slice(0,2).forEach(r=>{let ev=document.createElement("div");ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"");ev.textContent=r.name.split(" ")[0];cell.append(ev)});
-   if(dayRecords.length>2){let more=document.createElement("div");more.className="calendar-more";more.textContent='+'+(dayRecords.length-2)+' folgas';cell.append(more)}
-  }
-  if(working.length){
-   const work=document.createElement("div");work.className="calendar-summary work-summary";work.innerHTML='<b>'+working.length+'</b> trabalhando';cell.append(work);
-  }else if(!holidays[k]&&!dayRecords.length){
-   const empty=document.createElement("div");empty.className="calendar-no-data";empty.textContent="Sem registros";cell.append(empty);
+   if(dayRecords.length>2){let more=document.createElement("div");more.className="calendar-more";more.textContent='Ver mais '+(dayRecords.length-2);cell.append(more)}
+  }else if(!holidays[k]){
+   const empty=document.createElement("div");empty.className="calendar-no-data";empty.textContent="Escala não cadastrada";cell.append(empty);
   }
   cal.append(cell);
  }
