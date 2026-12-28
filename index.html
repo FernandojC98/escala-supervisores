@@ -376,6 +376,54 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
 #validationTable td{border-color:#eee9df}
 .team-group{background:transparent}
 @media(max-width:700px){.content{padding:22px 14px 34px}h1{font-size:26px}.heading{align-items:stretch;flex-direction:column}.heading .btn{align-self:stretch;justify-content:center}}
+
+/* Validação: cartões compactos e ações diretas no celular */
+#validationPage>.panel-head{background:linear-gradient(120deg,#fffdf8,#f3f0e8)}
+#validationPage .validation-summary{gap:10px;padding:16px 18px 8px}
+#validationPage .validation-kpi{border-radius:13px;padding:13px 15px;box-shadow:0 3px 12px #28352b08}
+#validationPage .validation-toolbar{padding:12px 18px 16px;gap:10px}
+#validationPage .validation-search{border-radius:11px;background:#fffefa}
+#validationPage .validation-toolbar select{border-radius:11px;background:#fffefa}
+#validationPage .validation-table-wrap{padding:0 18px 18px;overflow:visible}
+#validationPage #validationTable{min-width:0;width:100%;border-collapse:separate;border-spacing:0 9px}
+#validationPage #validationTable thead{display:none}
+#validationPage #validationTable tbody tr.validation-card-row{background:#fffefa;box-shadow:0 4px 16px #28352b0a;outline:1px solid #e8e3d9;border-radius:13px}
+#validationPage #validationTable td{padding:12px 14px;border-bottom:1px solid #eee9df;white-space:normal;vertical-align:middle}
+#validationPage #validationTable td:first-child{border-radius:13px 0 0 0}
+#validationPage #validationTable td:nth-child(2){font-weight:750}
+#validationPage #validationTable td:last-child{border-bottom:0;border-radius:0 0 13px 13px}
+#validationPage .not-informed{color:#939b93;font-size:11px}
+#validationPage .validation-actions{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+#validationPage .quick-confirm,#validationPage .quick-diverge{padding:8px 11px;border-radius:8px;font-size:11px;font-weight:800}
+#validationPage .quick-confirm{background:#e8f1e9;color:#477c66}
+#validationPage .quick-diverge{background:#f6e9e4;color:#a85d4b}
+#validationPage .confirmed-label{font-size:11px;color:#477c66;font-weight:800;padding:7px 2px}
+#validationPage .edit-link{border:0;cursor:pointer;color:#526c63;background:#edf1eb;border-radius:8px;padding:8px 11px;font-weight:800}
+#validationPage .validation-empty{padding:28px;text-align:center;color:#78817c}
+@media(max-width:700px){
+ #validationPage .panel-head{align-items:flex-start;flex-direction:column}
+ #validationPage .panel-head .btn{width:100%;justify-content:center}
+ #validationPage .validation-summary{padding:12px 12px 5px;gap:7px}
+ #validationPage .validation-kpi{padding:10px 9px;border-radius:11px}
+ #validationPage .validation-kpi span{font-size:8px;letter-spacing:.25px}
+ #validationPage .validation-kpi strong{font-size:21px}
+ #validationPage .validation-toolbar{padding:10px 12px 13px}
+ #validationPage .validation-table-wrap{padding:0 12px 14px}
+ #validationPage #validationTable tbody tr.validation-card-row{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-bottom:10px;border-radius:13px;overflow:hidden}
+ #validationPage #validationTable td{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:11px 12px;min-width:0;border-bottom:1px solid #eee9df;font-size:12px}
+ #validationPage #validationTable td:before{font-size:9px;line-height:1.2;color:#879087;font-weight:850;letter-spacing:.45px;text-transform:uppercase}
+ #validationPage #validationTable td:nth-child(1):before{content:"Folga prevista"}
+ #validationPage #validationTable td:nth-child(2):before{content:"Colaborador"}
+ #validationPage #validationTable td:nth-child(3):before{content:"Região"}
+ #validationPage #validationTable td:nth-child(4):before{content:"Realizada em"}
+ #validationPage #validationTable td:nth-child(5):before{content:"Situação"}
+ #validationPage #validationTable td:nth-child(6){grid-column:1/-1;padding:10px 12px;border-bottom:0}
+ #validationPage #validationTable td:nth-child(6):before{content:"Ações"}
+ #validationPage #validationTable td:first-child,#validationPage #validationTable td:nth-child(2){border-radius:0}
+ #validationPage .validation-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;width:100%}
+ #validationPage .validation-actions button{justify-content:center}
+ #validationPage .validation-actions .edit-link{grid-column:1/-1}
+}
 </style>
 </head>
 <body>
@@ -606,8 +654,10 @@ function renderValidation(){
  const count={Pendente:0,Confirmada:0,Divergente:0};records.forEach(r=>{if(count[r.status]!==undefined)count[r.status]++});
  $("validationSummary").innerHTML='<div class="validation-kpi pending"><span>Pendentes</span><strong>'+count.Pendente+'</strong></div><div class="validation-kpi confirmed"><span>Confirmadas</span><strong>'+count.Confirmada+'</strong></div><div class="validation-kpi divergent"><span>Divergências</span><strong>'+count.Divergente+'</strong></div>';
  const list=records.filter(r=>(filter==="Todas"||r.status===filter)&&(!query||(r.name+" "+r.region).toLowerCase().includes(query))).sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
- body.innerHTML=list.map(r=>'<tr><td class="date-cell">'+safe(r.date.split("-").reverse().join("/"))+'</td><td class="supervisor-cell">'+safe(r.name)+'</td><td class="region-cell">'+safe(r.region)+'</td><td>'+(r.realDate?safe(r.realDate.split("-").reverse().join("/")):'<span style="color:#9aa6b2">Não informada</span>')+'</td><td><span class="table-status '+safe(r.status)+'">'+safe(r.status)+'</span></td><td><button class="edit-link" data-valedit="'+safe(r.id)+'">Editar</button></td></tr>').join("")||'<tr><td colspan="6" style="padding:28px;text-align:center;color:#748195">Nenhuma folga encontrada com esse filtro.</td></tr>';
+ body.innerHTML=list.map(r=>'<tr class="validation-card-row"><td class="date-cell">'+safe(r.date.split("-").reverse().join("/"))+'</td><td class="supervisor-cell">'+safe(r.name)+'</td><td class="region-cell">'+safe(r.region)+'</td><td>'+(r.realDate?safe(r.realDate.split("-").reverse().join("/")):'<span class="not-informed">Ainda não registrada</span>')+'</td><td><span class="table-status '+safe(r.status)+'">'+safe(r.status)+'</span></td><td class="validation-actions">'+(r.status!=="Confirmada"?'<button class="quick-confirm" data-confirm="'+safe(r.id)+'">Confirmar</button>':'<span class="confirmed-label">Conferida</span>')+'<button class="quick-diverge" data-diverge="'+safe(r.id)+'">Divergência</button><button class="edit-link" data-valedit="'+safe(r.id)+'">Detalhes</button></td></tr>').join("")||'<tr><td colspan="6" class="validation-empty">Nenhuma folga encontrada com esse filtro.</td></tr>';
  body.querySelectorAll("[data-valedit]").forEach(b=>b.onclick=()=>openModal(b.dataset.valedit));
+ body.querySelectorAll("[data-confirm]").forEach(b=>b.onclick=()=>{const r=records.find(x=>String(x.id)===b.dataset.confirm);if(!r)return;r.status="Confirmada";r.realDate=dateKey(new Date());persist();renderValidation();toast("Folga confirmada.");});
+ body.querySelectorAll("[data-diverge]").forEach(b=>b.onclick=()=>{const r=records.find(x=>String(x.id)===b.dataset.diverge);if(!r)return;r.status="Divergente";persist();renderValidation();openModal(r.id);toast("Registre o motivo da divergência.");});
 }
 window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],people:["peoplePage"],data:["dataPage"]};["metrics","calendarPage","dataPage","validationPage","peoplePage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation")renderValidation();if(page==="people")$("peopleDirectory").innerHTML=supervisors.map(p=>'<div class="person"><div><div class="person-name">'+safe(p.name)+'</div><div class="person-region">Supervisor</div></div><span class="region-tag">'+safe(p.region)+'</span></div>').join("")}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$("validationFilter").onchange=renderValidation;$("validationSearch").oninput=renderValidation;$("validationRefresh").onclick=renderValidation;
