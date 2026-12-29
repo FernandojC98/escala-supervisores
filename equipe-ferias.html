@@ -129,6 +129,21 @@ input,select{border-color:#D2E3EF!important;color:#173A57!important}
 .vacation-status{background:#E8F3FC!important;color:#145D91!important}
 .note{color:#6C8295!important}
 
+/* Calendário de férias com painel lateral no desktop, no padrão da escala */
+.vacation-calendar-layout{display:grid;grid-template-columns:minmax(0,1fr) 320px;align-items:stretch;min-width:0}
+.vacation-calendar-main{min-width:0}
+.vacation-calendar-main .calendar{padding:16px;gap:8px}
+.vacation-calendar-main .day{height:122px;min-height:122px}
+.vacation-calendar-main .note{padding:0 16px 16px}
+.vacation-calendar-layout .selected-vacations{border-top:0;border-left:1px solid var(--line);padding:18px 16px;min-width:0}
+.vacation-calendar-layout .selected-head{align-items:flex-start}
+.vacation-calendar-layout .selected-head h3{font-size:15px;line-height:1.3}
+.vacation-calendar-layout .selected-head p{line-height:1.45}
+.vacation-calendar-layout .vacation-detail{grid-template-columns:4px minmax(0,1fr);gap:8px;padding:10px}
+.vacation-calendar-layout .vacation-status{grid-column:2;justify-self:start}
+.vacation-calendar-layout .vacation-meta{line-height:1.45}
+@media(max-width:1050px){.vacation-calendar-layout{grid-template-columns:minmax(0,1fr) 280px}.vacation-calendar-main .calendar{gap:5px;padding:12px}.vacation-calendar-main .day{height:auto;min-height:105px;padding:6px 4px}}
+@media(max-width:820px){.vacation-calendar-layout{grid-template-columns:minmax(0,1fr)}.vacation-calendar-layout .selected-vacations{border-left:0;border-top:1px solid var(--line);padding:15px}.vacation-calendar-main .calendar{padding:10px;gap:4px}.vacation-calendar-main .day{height:auto;min-height:82px;padding:5px 3px}}
 </style></head><body>
 <header><div class="brand">ESCALA <small>Gestão de equipe e férias</small></div><a href="index.html">← Voltar ao calendário de folgas</a></header>
 <main><h1>Equipe e férias</h1><p class="sub">Cadastro geral dos colaboradores e programação contínua de férias.</p>
@@ -150,7 +165,7 @@ input,select{border-color:#D2E3EF!important;color:#173A57!important}
  <div class="filters"><select id="yearFilter"></select><select id="vacStatusFilter"><option value="">Todos os status</option><option>Planejada</option><option>Aguardando aprovação</option><option>Aprovada</option><option>Em férias</option><option>Concluída</option><option>Cancelada</option></select></div>
  <div class="scroll"><table><thead><tr><th>Colaborador</th><th>Cargo</th><th>Início</th><th>Fim</th><th>Retorno</th><th>Dias</th><th>Status</th><th>Quem vai render</th><th></th></tr></thead><tbody id="vacRows"></tbody></table></div></div>
 </section>
-<section id="calView" hidden><div class="panel"><div class="panel-head vacation-calendar-head"><div><h2>Calendário de férias</h2><p>Visualize ausências, retornos e coberturas da equipe.</p></div><div class="vac-calendar-tools"><div class="calendar-view-switch"><button type="button" class="active" data-vac-view="month">Mês</button><button type="button" data-vac-view="week">Semana</button><button type="button" data-vac-view="list">Lista</button></div><div class="calendar-controls"><button id="prev" aria-label="Período anterior">‹</button><div class="month" id="month"></div><button id="next" aria-label="Próximo período">›</button></div></div><div class="vac-calendar-filter"><select id="vacPersonFilter"><option value="">Toda a equipe</option></select></div></div><div class="calendar" id="calendar"></div><p class="note">Cada colaborador tem uma cor fixa. Selecione um dia para consultar os períodos de férias abaixo.</p><div class="selected-vacations"><div class="selected-head"><div><h3 id="selectedDateTitle">Detalhes do dia</h3><p id="selectedDateSubtitle">Selecione uma data no calendário.</p></div></div><div id="selectedVacationList" class="selected-list"><div class="empty">Selecione um dia para visualizar as férias.</div></div></div></div></section>
+<section id="calView" hidden><div class="panel"><div class="panel-head vacation-calendar-head"><div><h2>Calendário de férias</h2><p>Visualize ausências, retornos e coberturas da equipe.</p></div><div class="vac-calendar-tools"><div class="calendar-view-switch"><button type="button" class="active" data-vac-view="month">Mês</button><button type="button" data-vac-view="week">Semana</button><button type="button" data-vac-view="list">Lista</button></div><div class="calendar-controls"><button id="prev" aria-label="Período anterior">‹</button><div class="month" id="month"></div><button id="next" aria-label="Próximo período">›</button></div></div><div class="vac-calendar-filter"><select id="vacPersonFilter"><option value="">Toda a equipe</option></select></div></div><div class="vacation-calendar-layout"><div class="vacation-calendar-main"><div class="calendar" id="calendar"></div><p class="note">Selecione um dia para consultar as férias e coberturas da equipe.</p></div><aside class="selected-vacations" aria-label="Detalhes das férias do dia"><div class="selected-head"><div><h3 id="selectedDateTitle">Detalhes do dia</h3><p id="selectedDateSubtitle">Selecione uma data no calendário.</p></div></div><div id="selectedVacationList" class="selected-list"><div class="empty">Selecione um dia para visualizar as férias.</div></div></aside></div></div></section>
 </main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script>
 const TEAM_SUPABASE_URL="https://onuoyfkkondqcskyikcy.supabase.co";
 const TEAM_SUPABASE_KEY="sb_publishable_iGdFx4EbrUpTzbNGU3MaHg__IVlcja-";
@@ -186,41 +201,54 @@ function mergeTeamRoster(...sources){
  }
  return merged;
 }
+function mergeTeamVacations(...sources){
+ const merged=[];
+ for(const source of sources){
+  for(const incoming of (Array.isArray(source)?source:[])){
+   if(!incoming||!incoming.personId||!incoming.start)continue;
+   const byId=merged.findIndex(v=>String(v.id)===String(incoming.id));
+   const byPeriod=byId<0?merged.findIndex(v=>String(v.personId)===String(incoming.personId)&&String(v.start)===String(incoming.start)):byId;
+   if(byPeriod<0)merged.push({...incoming});
+   else merged[byPeriod]={...merged[byPeriod],...incoming,id:incoming.id||merged[byPeriod].id};
+  }
+ }
+ return merged;
+}
 async function teamLoadCloud(){
  const {data,error:stateError}=await teamCloud.from("shared_state").select("payload").eq("state_key","team").maybeSingle();
  if(stateError)throw stateError;
  const remotePeople=Array.isArray(data?.payload?.people)?data.payload.people:[];
  const remoteVacations=Array.isArray(data?.payload?.vacations)?data.payload.vacations:[];
  const localPeople=Array.isArray(people)?people:[];
+ const localVacations=Array.isArray(vacations)?vacations:[];
  const mergedPeople=mergeTeamRoster(seed,localPeople,remotePeople);
+ const mergedVacations=mergeTeamVacations(localVacations,remoteVacations);
  const peopleNeedRepair=JSON.stringify(mergedPeople)!==JSON.stringify(remotePeople);
- teamHydrating=true;
- people=mergedPeople;
- if(data?.payload)vacations=remoteVacations;
- else vacations=Array.isArray(vacations)?vacations:[];
+ const vacationsNeedRepair=JSON.stringify(mergedVacations)!==JSON.stringify(remoteVacations);
+ teamHydrating=true;people=mergedPeople;vacations=mergedVacations;
  localStorage.setItem("escala_staff_v3",JSON.stringify(people));
  localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
  teamHydrating=false;teamCloudReady=true;teamApplyPermissions();
  renderPeople();renderVac();renderCalendar();refreshVacationPeople();
- if(peopleNeedRepair){
+ if(peopleNeedRepair||vacationsNeedRepair){
   const {error:repairError}=await teamCloud.from("shared_state").upsert({
    state_key:"team",payload:{people,vacations},
    updated_at:new Date().toISOString(),updated_by:null
   },{onConflict:"state_key"});
-  if(repairError)console.error("Não foi possível restaurar a lista completa na nuvem:",repairError);
+  if(repairError)console.error("Não foi possível mesclar equipe e férias na nuvem:",repairError);
  }
  if(teamCloudChannel)teamCloud.removeChannel(teamCloudChannel);
  teamCloudChannel=teamCloud.channel("team-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
   if(payload.new?.state_key==="team"){
    const state=payload.new.payload||{};
    const incomingPeople=mergeTeamRoster(seed,people,Array.isArray(state.people)?state.people:[]);
-   const incomingVacations=Array.isArray(state.vacations)?state.vacations:[];
+   const incomingVacations=mergeTeamVacations(vacations,Array.isArray(state.vacations)?state.vacations:[]);
    if(JSON.stringify(people)===JSON.stringify(incomingPeople)&&JSON.stringify(vacations)===JSON.stringify(incomingVacations))return;
    teamHydrating=true;people=incomingPeople;vacations=incomingVacations;
    localStorage.setItem("escala_staff_v3",JSON.stringify(people));localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
    teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();teamApplyPermissions();
-   if(JSON.stringify(incomingPeople)!==JSON.stringify(state.people||[])){
-    teamCloud.from("shared_state").upsert({state_key:"team",payload:{people:incomingPeople,vacations},updated_at:new Date().toISOString(),updated_by:null},{onConflict:"state_key"}).then(({error})=>{if(error)console.error("Falha ao completar equipe na nuvem:",error)});
+   if(JSON.stringify(incomingPeople)!==JSON.stringify(state.people||[])||JSON.stringify(incomingVacations)!==JSON.stringify(state.vacations||[])){
+    teamCloud.from("shared_state").upsert({state_key:"team",payload:{people:incomingPeople,vacations:incomingVacations},updated_at:new Date().toISOString(),updated_by:null},{onConflict:"state_key"}).then(({error})=>{if(error)console.error("Falha ao completar equipe e férias na nuvem:",error)});
    }
   }
  }).subscribe();
@@ -272,8 +300,8 @@ function daysWithinYear(start,end,year){
 function renderVac(){
  const y=$("yearFilter"),old=y.value,yearSet=new Set([new Date().getFullYear()]);
  vacations.forEach(v=>{
-  if(!v.start||!v.end)return;
-  const first=Number(v.start.slice(0,4)),last=Number(v.end.slice(0,4));
+  if(!v.start)return;
+  const first=Number(v.start.slice(0,4)),last=v.end?Number(v.end.slice(0,4)):first;
   if(!Number.isFinite(first)||!Number.isFinite(last)||last<first)return;
   for(let year=first;year<=last&&year-first<30;year++)yearSet.add(year);
  });
@@ -281,19 +309,22 @@ function renderVac(){
  y.innerHTML=years.map(n=>'<option value="'+n+'">'+n+'</option>').join("");
  y.value=years.includes(Number(old))?old:String(years[0]);
  const selectedYear=Number(y.value),yearStart=selectedYear+"-01-01",yearEnd=selectedYear+"-12-31";
- const list=vacations.filter(v=>v.start&&v.end&&v.start<=yearEnd&&v.end>=yearStart);
+ const list=vacations.filter(v=>v.start&&(v.end?(v.start<=yearEnd&&v.end>=yearStart):v.start.slice(0,4)===String(selectedYear)));
  const activeList=list.filter(v=>v.status!=="Cancelada");
  $("vacKpis").innerHTML=[
   ["COLABORADORES",people.filter(p=>p.active==="Ativo").length],
-  ["PERÍODOS PROGRAMADOS",activeList.length],
-  ["DIAS PROGRAMADOS",activeList.reduce((n,v)=>n+daysWithinYear(v.start,v.end,selectedYear),0)],
-  ["AGUARDANDO APROVAÇÃO",activeList.filter(v=>["Planejada","Aguardando aprovação"].includes(v.status)).length]
+  ["PERÍODOS CADASTRADOS",activeList.length],
+  ["DIAS PROGRAMADOS",activeList.reduce((n,v)=>n+(v.end?daysWithinYear(v.start,v.end,selectedYear):0),0)],
+  ["AGUARDANDO DATAS",activeList.filter(v=>!v.end).length]
  ].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");
  const st=$("vacStatusFilter").value;
  const rows=list.filter(v=>!st||v.status===st).sort((a,b)=>a.start.localeCompare(b.start));
  $("vacRows").innerHTML=rows.map(v=>{
   const p=people.find(x=>String(x.id)===String(v.personId))||{};
-  return '<tr><td><b>'+esc(p.name||"Colaborador")+'</b></td><td>'+esc(p.role||"—")+'</td><td>'+v.start.split("-").reverse().join("/")+'</td><td>'+v.end.split("-").reverse().join("/")+'</td><td>'+returnDay(v.end)+'</td><td>'+days(v.start,v.end)+'</td><td>'+esc(v.status||"—")+'</td><td>'+esc(v.cover||"—")+'</td><td><button type="button" class="edit" data-edit-vac="'+esc(v.id)+'">Editar</button></td></tr>';
+  const start=v.start?v.start.split("-").reverse().join("/"):"—",end=v.end?v.end.split("-").reverse().join("/"):"Data final pendente";
+  const back=v.end?returnDay(v.end):"—",total=v.end?days(v.start,v.end):"—";
+  const dateNote=v.end?"":"<span style='color:#a66b08;font-weight:700'> · informar fim das férias</span>";
+  return '<tr><td><b>'+esc(p.name||"Colaborador")+'</b></td><td>'+esc(p.role||"—")+'</td><td>'+start+'</td><td>'+end+dateNote+'</td><td>'+back+'</td><td>'+total+'</td><td>'+esc(v.status||"—")+'</td><td>'+esc(v.cover||"—")+'</td><td><button type="button" class="edit" data-edit-vac="'+esc(v.id)+'">Editar</button></td></tr>';
  }).join("")||'<tr><td colspan="9" class="empty">Nenhuma programação neste ano.</td></tr>';
 }
 function editVacation(id){
