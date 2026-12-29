@@ -466,7 +466,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
    <button type="button" class="nav-item active" data-page="calendar" onclick="showPage('calendar')"><span class="nav-icon">▦</span>Calendário</button>
    <button type="button" class="nav-item" data-page="validation" onclick="showPage('validation')"><span class="nav-icon">✓</span>Validação de folgas</button>
    <button type="button" class="nav-item" data-page="team" onclick="showPage('team')"><span class="nav-icon">♧</span>Equipe técnica / Férias</button>
-   <button type="button" class="nav-item" id="adminNav" data-page="admin" onclick="showPage('admin')" hidden><span class="nav-icon">♙</span>Gerenciar acessos</button>
+
   </div>
   <div><div class="nav-label">Sistema</div>
    <button type="button" class="nav-item" data-page="data" onclick="showPage('data')"><span class="nav-icon">⇅</span>Importar / Exportar</button>
@@ -503,10 +503,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
    <section class="panel page-extra" id="teamPage" style="display:none;margin-top:16px;overflow:hidden">
     <iframe id="teamFrame" title="Equipe técnica e férias" src="equipe-ferias.html"></iframe>
    </section>
-      <section class="panel page-extra" id="adminPage" style="display:none;margin-top:16px">
-    <div class="panel-head"><div><h2>Gerenciar acessos</h2><p>Aprove usuários e defina quem pode editar ou somente visualizar a escala.</p></div><button type="button" class="btn btn-light" id="refreshMembersBtn">Atualizar usuários</button></div>
-    <div class="validation-table-wrap"><table id="membersTable" style="width:100%;border-collapse:collapse;min-width:650px"><thead><tr><th>E-MAIL</th><th>ACESSO</th><th>PERFIL</th><th></th></tr></thead><tbody id="memberRows"><tr><td colspan="4">Carregando usuários...</td></tr></tbody></table></div>
-   </section>
+      
 <footer>Escala de Supervisores · Ferramenta interna de acompanhamento</footer>
   </main>
  </div>
@@ -534,22 +531,6 @@ let cloudReady=false,cloudUser=null,cloudRole=null,appMember=null,appHydrating=f
 const canEditCloud=()=>cloudReady;
 function setCloudStatus(msg){const el=document.getElementById("cloudStatus");if(el)el.textContent=msg}
 function showMainApp(){document.querySelector(".app").style.display="";}
-async function refreshMembers(){
- const body=document.getElementById("memberRows");if(!body)return;
- if(cloudRole!=="admin"){body.innerHTML='<tr><td colspan="4">Acesso restrito aos administradores.</td></tr>';return}
- body.innerHTML='<tr><td colspan="4">Carregando usuários...</td></tr>';
- const {data,error}=await cloudClient.from("app_members").select("user_id,email,display_name,role,active,created_at").order("created_at",{ascending:true});
- if(error){body.innerHTML='<tr><td colspan="4">Erro: '+safe(error.message)+'</td></tr>';return}
- body.innerHTML=(data||[]).map(m=>'<tr><td>'+safe(m.email)+'</td><td><select data-member-active="'+safe(m.user_id)+'"><option value="true" '+(m.active?'selected':'')+'>Ativo</option><option value="false" '+(!m.active?'selected':'')+'>Pendente / bloqueado</option></select></td><td><select data-member-role="'+safe(m.user_id)+'"><option value="viewer" '+(m.role==='viewer'?'selected':'')+'>Visualizador</option><option value="editor" '+(m.role==='editor'?'selected':'')+'>Editor</option><option value="admin" '+(m.role==='admin'?'selected':'')+'>Administrador</option></select></td><td><button type="button" class="btn btn-primary" data-member-save="'+safe(m.user_id)+'">Salvar</button></td></tr>').join("")||'<tr><td colspan="4">Nenhum usuário cadastrado.</td></tr>';
- body.querySelectorAll("[data-member-save]").forEach(btn=>btn.onclick=async()=>{
-  const id=btn.dataset.memberSave,role=body.querySelector('[data-member-role="'+id+'"]').value;
-  const active=body.querySelector('[data-member-active="'+id+'"]').value==="true";
-  const {error:updateError}=await cloudClient.from("app_members").update({role,active}).eq("user_id",id);
-  if(updateError){toast("Não foi possível atualizar: "+updateError.message);return}
-  toast("Acesso atualizado.");refreshMembers();
- });
-}
-document.getElementById("refreshMembersBtn").onclick=refreshMembers;
 async function loadSharedRow(key){const {data,error}=await cloudClient.from("shared_state").select("payload").eq("state_key",key).maybeSingle();if(error)throw error;return data?.payload??null}
 async function saveSharedRow(key,payload){
  if(!canEditCloud()||appHydrating)return;
@@ -559,7 +540,7 @@ async function saveSharedRow(key,payload){
 }
 function setEditPermission(){
  const editable=canEditCloud();
- ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const adminNav=document.getElementById("adminNav");if(adminNav)adminNav.hidden=true;const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
+ ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
  document.querySelectorAll("#eventForm input,#eventForm select,#eventForm textarea,#eventForm button").forEach(el=>el.disabled=!editable);
  const frame=document.getElementById("teamFrame");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"scale-permission",role:cloudRole},"*");
 }
@@ -575,7 +556,9 @@ async function hydrateCloud(){
   if(cloudChannel)cloudClient.removeChannel(cloudChannel);
   cloudChannel=cloudClient.channel("scale-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
    if(payload.new?.state_key==="schedule"){
-    appHydrating=true;const state=payload.new.payload||{};records=Array.isArray(state.records)?state.records:[];Object.assign(holidays,state.holidays||{});
+    const state=payload.new.payload||{},incomingRecords=Array.isArray(state.records)?state.records:[],incomingHolidays=state.holidays||{};
+    if(JSON.stringify(records)===JSON.stringify(incomingRecords)&&JSON.stringify(holidays)===JSON.stringify(incomingHolidays))return;
+    appHydrating=true;records=incomingRecords;Object.assign(holidays,incomingHolidays);
     localStorage.setItem("supervisor_schedule_pro_v1",JSON.stringify(records));localStorage.setItem("supervisor_schedule_holidays_v1",JSON.stringify(holidays));
     appHydrating=false;render();if(typeof renderValidation==="function")renderValidation();setCloudStatus("Atualizado por outro usuário");
    }
@@ -805,7 +788,7 @@ function renderValidation(){
  body.querySelectorAll("[data-diverge]").forEach(b=>b.onclick=()=>{const r=records.find(x=>String(x.id)===b.dataset.diverge);if(!r)return;const reason=prompt("Informe o motivo da divergência:");if(!reason||!reason.trim())return;r.status="Divergente";r.notes=reason.trim();r.realDate=dateKey(new Date());persist();renderValidation();render();toast("Divergência registrada.");});
 }
 let bulkSnapshot=null;$("bulkConfirmBtn")?.addEventListener("click",()=>{const ids=[...document.querySelectorAll(".row-select:checked")].map(x=>x.dataset.select);if(!ids.length){toast("Selecione folgas pendentes.");return}bulkSnapshot=records.filter(r=>ids.includes(String(r.id))).map(r=>({...r}));const stamp=dateKey(new Date());records=records.map(r=>ids.includes(String(r.id))?{...r,status:"Confirmada",realDate:stamp}:r);persist();$("undoBulkBtn").hidden=false;renderValidation();render();toast(ids.length+" folgas conferidas.");});$("undoBulkBtn")?.addEventListener("click",()=>{if(!bulkSnapshot)return;const m=new Map(bulkSnapshot.map(r=>[String(r.id),r]));records=records.map(r=>m.get(String(r.id))||r);bulkSnapshot=null;persist();$("undoBulkBtn").hidden=true;renderValidation();render();toast("Confirmações desfeitas.");});$("selectAllPending")?.addEventListener("change",e=>document.querySelectorAll(".row-select:not(:disabled)").forEach(x=>x.checked=e.target.checked));
-window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],team:["teamPage"],data:["dataPage"],admin:["adminPage"]};["metrics","calendarPage","dataPage","validationPage","teamPage","adminPage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");$("newBtn").style.display=page==="calendar"?"":"none";$("pageHeading").style.display=page==="calendar"?"":"none";document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation"){$("validationFilter").value="Pendente";renderValidation();}if(page==="admin")refreshMembers();}
+window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],team:["teamPage"],data:["dataPage"]};["metrics","calendarPage","dataPage","validationPage","teamPage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");$("newBtn").style.display=page==="calendar"?"":"none";$("pageHeading").style.display=page==="calendar"?"":"none";document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation"){$("validationFilter").value="Pendente";renderValidation();}}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$("validationFilter").onchange=renderValidation;$("validationSearch").oninput=renderValidation;$("validationRefresh").onclick=renderValidation;
 
 render();
