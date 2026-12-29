@@ -568,6 +568,52 @@ h1,.date-title,.panel-head h2{color:#173A57}
 @media(max-width:1250px){.content{padding-left:20px;padding-right:20px}.workspace{grid-template-columns:minmax(0,1fr) 250px;gap:13px}.calendar-wrap{padding:14px 12px 16px}.calendar{gap:6px}}
 @media(max-width:850px){.content{padding-left:14px;padding-right:14px}.workspace{display:flex;flex-direction:column;gap:14px}.workspace>.panel,.workspace>.right-col{width:100%}.right-col{display:flex!important;flex-direction:column!important}.day{min-height:125px}}
 @media(max-width:560px){.content{padding-left:10px;padding-right:10px}.calendar-wrap{padding:10px 8px 14px}.calendar{gap:5px}.day{min-height:80px;padding:5px 3px}.event{font-size:7px;padding:3px 2px;margin:2px 0}}
+/* Painel lateral de folgas e férias — visual compacto e organizado */
+.day-details-panel .panel-head{padding:17px 18px}
+.day-details-panel .panel-head p{margin-top:3px;color:#7b8da0;font-size:10px}
+.day-details-panel .detail-body{padding:17px}
+.day-details-panel .date-title{font-size:18px;line-height:1.25;font-weight:850;letter-spacing:-.35px;text-transform:capitalize}
+.day-details-panel .date-sub{margin-top:5px;margin-bottom:15px;font-size:10px;color:#71869a}
+.day-details-panel .detail-list{margin-top:0}
+.selected-day-summary{display:flex;flex-direction:column;gap:12px}
+.day-info-group{border:1px solid #dce8f1;border-radius:13px;background:#fff;overflow:hidden}
+.day-info-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 13px;background:#f5f9fc;border-bottom:1px solid #e9f0f5}
+.day-info-head h3{margin:2px 0 0;font-size:13px;line-height:1.2;font-weight:850;color:#183c59}
+.day-info-eyebrow{font-size:8px;font-weight:900;letter-spacing:.8px;color:#7890a3}
+.day-info-head>b{display:grid;place-items:center;min-width:28px;height:28px;padding:0 7px;border-radius:9px;background:#e7f2fa;color:#0869a8;font-size:12px;font-weight:900}
+.day-vacation-group .day-info-head{background:#f2f8fc}
+.day-vacation-group .day-info-head>b{background:#dceefa;color:#075f9b}
+.day-info-list{padding:0 12px}
+.day-absence-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:7px 8px;padding:11px 0;border-bottom:1px solid #edf2f6}
+.day-absence-row:last-child,.day-vacation-row:last-child{border-bottom:0}
+.day-absence-main{min-width:0;display:flex;flex-direction:column;gap:3px}
+.day-absence-main strong,.day-vacation-top strong{font-size:11px;line-height:1.3;color:#203e57;font-weight:800;overflow-wrap:anywhere}
+.day-absence-main small{font-size:9px;color:#8294a4}
+.day-status{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;padding:5px 7px;border-radius:20px;font-size:8px;font-weight:900}
+.day-status.is-pending{background:#fff4df;color:#9a6a14}
+.day-status.is-confirmed{background:#e8f5ed;color:#23724b}
+.day-status.is-divergent{background:#fff0eb;color:#a9573e}
+.day-absence-row .edit-link{grid-column:1/-1;justify-self:start;margin:0;padding:4px 8px;border-radius:6px;background:#eaf4fb;color:#075f9b;font-size:9px}
+.day-vacation-row{display:grid;grid-template-columns:4px minmax(0,1fr);gap:9px;padding:12px 0;border-bottom:1px solid #edf2f6}
+.day-vacation-accent{border-radius:8px;background:#0878c9}
+.day-vacation-content{min-width:0;display:flex;flex-direction:column;gap:4px}
+.day-vacation-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.day-vacation-role{display:inline-flex;padding:3px 6px;border-radius:6px;background:#edf5fa;color:#4e7089;font-size:8px;font-weight:800}
+.day-vacation-period{font-size:9px;color:#526f85;font-weight:700}
+.day-vacation-cover{font-size:9px;color:#7a8d9d;overflow-wrap:anywhere}
+.day-vacation-row>.day-status{grid-column:2;justify-self:start}
+.day-empty{padding:13px 2px;color:#8495a4;font-size:10px;line-height:1.45}
+@media(max-width:850px){
+ .day-details-panel .detail-body{padding:14px}
+ .day-details-panel .detail-list{margin-top:0}
+ .selected-day-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .day-info-group{min-width:0}
+ .day-info-head{padding:10px}
+ .day-info-list{padding:0 9px}
+ .day-absence-row{grid-template-columns:minmax(0,1fr);align-items:start}
+ .day-absence-row .day-status{justify-self:start}
+}
+@media(max-width:560px){.selected-day-summary{grid-template-columns:1fr}.day-vacation-top{display:block}.day-vacation-role{margin-top:3px}}
 </style>
 </head>
 <body>
@@ -603,7 +649,7 @@ h1,.date-title,.panel-head h2{color:#173A57}
      <div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#b18443"></i>Pendente</span><span><i class="dot" style="background:#477c66"></i>Confirmada</span><span><i class="dot" style="background:#a85d4b"></i>Divergência</span></div></div>
     </div>
     <div class="right-col">
-     <section class="panel"><div class="panel-head"><div><h2>Detalhes do dia</h2><p>Folgas e observações</p></div></div><div class="detail-body"><div class="date-title" id="selectedTitle"></div><div class="date-sub" id="selectedSub"></div><div class="detail-list" id="dayList"></div><button class="btn btn-light" style="width:100%;justify-content:center;margin-top:12px" id="addSelected">＋ Adicionar folga nesta data</button></div></section>
+     <section class="panel day-details-panel"><div class="panel-head"><div><h2>Detalhes do dia</h2><p>Resumo de ausências</p></div></div><div class="detail-body"><div class="date-title" id="selectedTitle"></div><div class="date-sub" id="selectedSub"></div><div class="detail-list" id="dayList"></div></div></section>
      
     </div>
    </section>
@@ -653,7 +699,7 @@ async function saveSharedRow(key,payload){
 }
 function setEditPermission(){
  const editable=canEditCloud();
- ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
+ ["newBtn","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
  document.querySelectorAll("#eventForm input,#eventForm select,#eventForm textarea,#eventForm button").forEach(el=>el.disabled=!editable);
  const frame=document.getElementById("teamFrame");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"scale-permission",role:cloudRole},"*");
 }
@@ -805,14 +851,30 @@ function renderMetrics(){
 function renderSide(){
  const k=dateKey(selected),personFilter=$("calendarPersonFilter")?.value||"";
  const dayOff=records.filter(r=>r.date===k&&(!personFilter||r.name===personFilter));
+ const dayVacations=teamVacations.filter(v=>v.start&&v.end&&v.start<=k&&v.end>=k&&!["Cancelada","Concluída"].includes(v.status)).map(v=>{
+  const person=teamPeople.find(p=>String(p.id)===String(v.personId))||{};
+  return {...v,person,displayName:person.name||v.personName||"Colaborador",displayRole:person.role||"Equipe"};
+ });
  $("selectedTitle").textContent=selected.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
- $("selectedSub").textContent="Supervisores com folga nesta data";
+ $("selectedSub").textContent="Folgas e férias da equipe nesta data";
  const list=$("dayList");list.innerHTML="";
  const summary=document.createElement("div");summary.className="selected-day-summary";
- summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada nesta data.</div>')+'</div>';
+ const offRows=dayOff.length?dayOff.map(r=>{
+  const statusClass=r.status==="Confirmada"?"is-confirmed":r.status==="Divergente"?"is-divergent":"is-pending";
+  return '<div class="day-absence-row"><div class="day-absence-main"><strong>'+safe(r.name)+'</strong><small>'+safe(r.region)+'</small></div><span class="day-status '+statusClass+'">'+safe(r.status)+'</span><button type="button" class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>';
+ }).join(""):'<div class="day-empty">Nenhum supervisor de folga nesta data.</div>';
+ const vacationRows=dayVacations.length?dayVacations.map(v=>{
+  const statusClass=["Aprovada","Em férias"].includes(v.status)?"is-confirmed":v.status==="Cancelada"?"is-divergent":"is-pending";
+  const period=v.start.split("-").reverse().join("/")+" a "+v.end.split("-").reverse().join("/");
+  const cover=v.cover?'<small class="day-vacation-cover">Cobertura: '+safe(v.cover)+'</small>':'<small class="day-vacation-cover">Cobertura não definida</small>';
+  return '<div class="day-vacation-row"><div class="day-vacation-accent"></div><div class="day-vacation-content"><div class="day-vacation-top"><strong>'+safe(v.displayName)+'</strong><span class="day-vacation-role">'+safe(v.displayRole)+'</span></div><small class="day-vacation-period">'+period+'</small>'+cover+'</div><span class="day-status '+statusClass+'">'+safe(v.status)+'</span></div>';
+ }).join(""):'<div class="day-empty">Ninguém da equipe está de férias nesta data.</div>';
+ summary.innerHTML=
+  '<section class="day-info-group day-off-group"><div class="day-info-head"><div><span class="day-info-eyebrow">ESCALA</span><h3>Folgas</h3></div><b>'+dayOff.length+'</b></div><div class="day-info-list">'+offRows+'</div></section>'+
+  '<section class="day-info-group day-vacation-group"><div class="day-info-head"><div><span class="day-info-eyebrow">AUSÊNCIAS PROGRAMADAS</span><h3>Férias da equipe</h3></div><b>'+dayVacations.length+'</b></div><div class="day-info-list">'+vacationRows+'</div></section>';
  list.append(summary);
  list.querySelectorAll("[data-edit]").forEach(b=>{b.hidden=!canEditCloud();b.onclick=()=>openModal(b.dataset.edit)});
- }
+}
 
 function openModal(id=null){
  editingId=id;const r=records.find(x=>x.id===id);
@@ -827,7 +889,7 @@ document.querySelectorAll("[data-cal-view]").forEach(b=>b.onclick=()=>{calendarM
 $("todayBtn").onclick=()=>{selected=new Date();view=new Date(selected.getFullYear(),selected.getMonth(),1);render()};
 $("prev").onclick=()=>{if(calendarMode==="week"){selected.setDate(selected.getDate()-7);view=new Date(selected.getFullYear(),selected.getMonth(),1)}else view=new Date(view.getFullYear(),view.getMonth()-1,1);render()};
 $("next").onclick=()=>{if(calendarMode==="week"){selected.setDate(selected.getDate()+7);view=new Date(selected.getFullYear(),selected.getMonth(),1)}else view=new Date(view.getFullYear(),view.getMonth()+1,1);render()};
-$("newBtn").onclick=$("addSelected").onclick=()=>openModal();
+$("newBtn").onclick=()=>openModal();
 $("closeModal").onclick=$("cancelBtn").onclick=()=>$("modal").close();
 $("eventForm").onsubmit=e=>{
  e.preventDefault();const name=$("person").value,p=supervisors.find(x=>x.name===name),d=$("date").value;
