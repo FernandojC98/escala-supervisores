@@ -746,5 +746,12 @@ showPage("calendar");
 })();
 </script>
 
-</body>
+<script>
+window.addEventListener("message",event=>{
+ if(event.data?.type==="team-frame-height"){
+  const frame=document.getElementById("teamFrame");
+  if(frame&&event.source===frame.contentWindow)frame.style.height=Math.max(850,Number(event.data.height)||850)+"px";
+ }
+});
+</script></body>
 </html>
