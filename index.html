@@ -781,8 +781,9 @@ const normalizePersonName=value=>String(value||"").normalize("NFD").replace(/[\u
 function calendarVacationsForDate(key,personFilter=""){
  return teamVacations.filter(v=>v.start&&v.end&&v.start<=key&&v.end>=key&&!["Cancelada","Concluída"].includes(v.status)).map(v=>{
   const person=teamPeople.find(p=>String(p.id)===String(v.personId))||{};
-  return {...v,displayName:person.name||v.personName||"Colaborador",displayRole:person.role||"Equipe"};
- }).filter(v=>!personFilter||normalizePersonName(v.displayName)===normalizePersonName(personFilter));
+  if(String(person.role||"").trim().toLowerCase()!=="supervisor")return null;
+  return {...v,displayName:person.name||v.personName||"Colaborador",displayRole:"Supervisor"};
+ }).filter(v=>v&&(!personFilter||normalizePersonName(v.displayName)===normalizePersonName(personFilter)));
 }
 function vacationsForDate(key){
  return teamVacations.filter(v=>v.start<=key&&v.end>=key&&!["Cancelada","Concluída"].includes(v.status)).map(v=>{
