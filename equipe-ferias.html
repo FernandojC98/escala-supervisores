@@ -122,7 +122,51 @@ td{border-color:#eee9df}
  <div class="scroll"><table><thead><tr><th>Colaborador</th><th>Cargo</th><th>Início</th><th>Fim</th><th>Retorno</th><th>Dias</th><th>Status</th><th>Quem vai render</th><th></th></tr></thead><tbody id="vacRows"></tbody></table></div></div>
 </section>
 <section id="calView" hidden><div class="panel"><div class="panel-head vacation-calendar-head"><div><h2>Calendário de férias</h2><p>Visualize ausências, retornos e coberturas da equipe.</p></div><div class="vac-calendar-tools"><div class="calendar-view-switch"><button type="button" class="active" data-vac-view="month">Mês</button><button type="button" data-vac-view="week">Semana</button><button type="button" data-vac-view="list">Lista</button></div><div class="calendar-controls"><button id="prev" aria-label="Período anterior">‹</button><div class="month" id="month"></div><button id="next" aria-label="Próximo período">›</button></div></div><div class="vac-calendar-filter"><select id="vacPersonFilter"><option value="">Toda a equipe</option></select></div></div><div class="calendar" id="calendar"></div><p class="note">Cada colaborador tem uma cor fixa. Selecione um dia para consultar os períodos de férias abaixo.</p><div class="selected-vacations"><div class="selected-head"><div><h3 id="selectedDateTitle">Detalhes do dia</h3><p id="selectedDateSubtitle">Selecione uma data no calendário.</p></div></div><div id="selectedVacationList" class="selected-list"><div class="empty">Selecione um dia para visualizar as férias.</div></div></div></div></section>
-</main><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script>
+</main><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script><script>
+const TEAM_SUPABASE_URL="https://onuoyfkkondqcskyikcy.supabase.co";
+const TEAM_SUPABASE_KEY="sb_publishable_iGdFx4EbrUpTzbNGU3MaHg__IVlcja-";
+const teamCloud=window.supabase.createClient(TEAM_SUPABASE_URL,TEAM_SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+let teamCloudReady=false,teamCloudRole=null,teamCloudUser=null,teamCloudChannel=null,teamHydrating=false;
+const teamCanEdit=()=>teamCloudReady&&["admin","editor"].includes(teamCloudRole);
+async function teamLoadCloud(){
+ const {data:{session}}=await teamCloud.auth.getSession();
+ if(!session)return;
+ const {data:member,error}=await teamCloud.from("app_members").select("role,active").eq("user_id",session.user.id).maybeSingle();
+ if(error||!member?.active)return;
+ teamCloudUser=session.user;teamCloudRole=member.role;
+ const {data,error:stateError}=await teamCloud.from("shared_state").select("payload").eq("state_key","team").maybeSingle();
+ if(stateError)throw stateError;
+ if(stateError==null&&data?.payload){
+  teamHydrating=true;
+  if(Array.isArray(data.payload.people))people=data.payload.people;
+  if(Array.isArray(data.payload.vacations))vacations=data.payload.vacations;
+  localStorage.setItem("escala_staff_v3",JSON.stringify(people));
+  localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
+  teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();
+ }
+ teamCloudReady=true;teamApplyPermissions();
+ if(teamCloudChannel)teamCloud.removeChannel(teamCloudChannel);
+ teamCloudChannel=teamCloud.channel("team-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
+  if(payload.new?.state_key==="team"&&payload.new.updated_by!==teamCloudUser.id){
+   const state=payload.new.payload||{};teamHydrating=true;
+   if(Array.isArray(state.people))people=state.people;
+   if(Array.isArray(state.vacations))vacations=state.vacations;
+   localStorage.setItem("escala_staff_v3",JSON.stringify(people));localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
+   teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();
+  }
+ }).subscribe();
+}
+function teamApplyPermissions(){
+ const editable=teamCanEdit();
+ ["addPersonBtn","addVacBtn","importBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});
+ document.querySelectorAll("#personForm input,#personForm select,#personForm button,#vacForm input,#vacForm select,#vacForm textarea,#vacForm button").forEach(el=>el.disabled=!editable);
+ document.querySelectorAll(".edit").forEach(el=>{el.hidden=!editable});
+}
+teamCloud.auth.onAuthStateChange((_event,session)=>{if(session&&!teamCloudReady)setTimeout(()=>teamLoadCloud().catch(console.error),0)});
+window.addEventListener("message",event=>{if(event.data?.type==="scale-permission"){teamCloudRole=event.data.role;teamCloudReady=true;teamApplyPermissions()}});
+teamCloud.auth.getSession().then(()=>teamLoadCloud()).catch(console.error);
+</script>
+<script>
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const staffKey="escala_staff_v3",vacKey="escala_vac_v3";
 const seed=[
@@ -135,7 +179,7 @@ const officialRegions={"EDSON BONFIM DOS SANTOS":"RJ/ES","ARTHUR INACIO DA SILVA
 people=people.map(p=>({...p,region:p.region||officialRegions[p.name]||p.region}));
 
 let editingPerson=null,editingVac=null,viewDate=new Date(new Date().getFullYear(),new Date().getMonth(),1);
-const save=()=>{localStorage.setItem(staffKey,JSON.stringify(people));localStorage.setItem(vacKey,JSON.stringify(vacations))};
+const save=()=>{localStorage.setItem(staffKey,JSON.stringify(people));localStorage.setItem(vacKey,JSON.stringify(vacations));if(teamCloudReady&&!teamHydrating&&teamCanEdit())teamCloud.from("shared_state").upsert({state_key:"team",payload:{people,vacations},updated_at:new Date().toISOString(),updated_by:teamCloudUser.id},{onConflict:"state_key"}).then(({error})=>{if(error){console.error(error);alert("Falha ao sincronizar equipe e férias: "+error.message)}})};
 const days=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000)+1;
 const returnDay=end=>{let d=new Date(end+"T12:00:00");d.setDate(d.getDate()+1);return d.toLocaleDateString("pt-BR")};
 function renderPeople(){const q=$("search").value.toLowerCase(),role=$("roleFilter").value,active=$("activeFilter").value,shown=people.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!role||p.role===role)&&(!active||p.active===active));$("teamKpis").innerHTML=[["COLABORADORES",people.length],["ATIVOS",people.filter(p=>p.active==="Ativo").length],["ATAs",people.filter(p=>p.role==="ATA").length],["OUTROS CARGOS",people.filter(p=>p.role!=="ATA"&&p.role!=="Supervisor").length]].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");$("peopleRows").innerHTML=shown.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td><span class="role '+esc(p.role)+'">'+esc(p.role)+'</span></td><td>'+esc(p.region||"—")+'</td><td>'+Number(p.balance||0)+' dias</td><td>'+esc(p.active)+'</td><td><button class="edit" data-edit-person="'+p.id+'">Editar</button></td></tr>').join("")||'<tr><td colspan="6" class="empty">Nenhum colaborador encontrado.</td></tr>';$("peopleRows").querySelectorAll("[data-edit-person]").forEach(b=>b.onclick=()=>editPerson(b.dataset.editPerson))}
@@ -208,7 +252,7 @@ renderPeople();renderVac();renderCalendar();
 </script><script>
 if(window.self!==window.top){
  const embeddedStyle=document.createElement("style");
- embeddedStyle.textContent="header,main>h1,.sub{display:none!important}body{background:transparent!important}main{max-width:none!important;margin:0!important;padding:10px 8px 28px!important}.tabs{position:sticky;top:0;z-index:20;background:#f3f6fa;padding:8px 0;margin-bottom:12px}.tab.active{background:#536f67!important;color:#fff!important}.panel,.kpi{box-shadow:none!important}.panel{border-radius:12px!important}";
+ embeddedStyle.textContent="header,main>h1,.sub{display:none!important}body{background:transparent!important;color:#183247!important}main{max-width:none!important;margin:0!important;padding:10px 8px 28px!important}.tabs{position:sticky;top:0;z-index:20;background:#f3f7fb;padding:8px 0;margin-bottom:12px}.tab.active{background:#0878c9!important;color:#fff!important}.panel,.kpi{box-shadow:none!important}.panel{border-radius:12px!important;border-color:#dce7f0!important}";
  document.head.appendChild(embeddedStyle);
  const notifyHeight=()=>window.parent.postMessage({type:"team-frame-height",height:document.documentElement.scrollHeight},"*");
  document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>setTimeout(notifyHeight,80)));
