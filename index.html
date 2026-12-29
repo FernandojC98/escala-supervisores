@@ -456,6 +456,54 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
  .cloud-status{font-size:11px;color:#567187;background:#eaf3fb;padding:6px 9px;border-radius:20px;font-weight:700}
 
 </style>
+<style id="omnilink-theme">
+:root{
+ --navy:#0B3558;--navy2:#123F68;--blue:#0878C9;--blue-soft:#E8F3FC;
+ --bg:#F3F8FC;--surface:#FFFFFF;--text:#17324A;--muted:#6C8295;--line:#DCE8F1;
+ --green:#0878C9;--green-bg:#E8F3FC;--amber:#1669A3;--amber-bg:#EEF6FC;
+ --red:#0B4F7A;--red-bg:#E3F0F8;--shadow:0 8px 26px rgba(11,53,88,.07)
+}
+body{background:#F3F8FC!important;color:#17324A!important}
+.sidebar{background:linear-gradient(165deg,#082F50 0%,#0E4B78 100%)!important}
+.brand-mark{background:linear-gradient(145deg,#1591D0,#0566A8)!important;box-shadow:0 7px 18px #075b9e33!important}
+.nav-item{color:#D6E8F5!important}
+.nav-item.active{background:#155B8D!important;box-shadow:inset 3px 0 #6EC5F4!important}
+.topbar{background:rgba(255,255,255,.97)!important;border-color:#DCE8F1!important}
+.avatar{background:#E6F3FB!important;color:#075F9B!important}
+.eyebrow{color:#0878C9!important}
+h1,.date-title,.panel-head h2{color:#173A57}
+.btn-primary{background:#0878C9!important;color:#fff!important;box-shadow:0 5px 13px #0878c933!important}
+.btn-primary:hover{background:#0666AB!important}
+.btn-light,.icon-btn{background:#EAF4FB!important;color:#155B88!important}
+.calendar-view-switch{background:#E7F1F8!important}
+.calendar-view-switch button{color:#547188!important}
+.calendar-view-switch button.active{background:#fff!important;color:#075F9B!important;box-shadow:0 2px 7px #0B35581A!important}
+.calendar-filter select,.field input,.field select,.field textarea,.validation-toolbar select{background:#fff!important;border-color:#D2E3EF!important;color:#173A57!important}
+.metric-icon{background:#E6F3FB!important;color:#0878C9!important}
+.day.today .date-num,.today-label{background:#0878C9!important;color:#fff!important}
+.day.selected{border-color:#0878C9!important;background:#F2F8FD!important;box-shadow:0 0 0 3px #0878c91A!important}
+.day:hover{border-color:#88BCE0!important}
+.calendar-summary.off-summary,.calendar-summary.work-summary{background:#EAF4FB!important;color:#145D91!important}
+.event,.event.pending,.event.confirmed,.event.divergent{background:#E3F1FA!important;color:#125D91!important;border-left:3px solid #0878C9!important}
+.event.vacation-event{background:#D7EBF8!important;color:#084E7E!important;border-left:3px solid #075F9B!important}
+.calendar-more{background:#E8F3FA!important;color:#155B88!important}
+.day-holiday{background:#EEF4F8!important;color:#3F617A!important;border-left:3px solid #6F91A8!important}
+.calendar-initials{color:#145D91!important}
+.validation-kpi,.validation-kpi.pending,.validation-kpi.confirmed,.validation-kpi.divergent{background:#F7FBFE!important;border-color:#DCE8F1!important}
+.validation-kpi strong,.validation-kpi.pending strong,.validation-kpi.confirmed strong,.validation-kpi.divergent strong{color:#0878C9!important}
+#validationTable .table-status.Pendente,#validationTable .table-status.Confirmada,#validationTable .table-status.Divergente{background:#E8F3FC!important;color:#145D91!important}
+#validationTable .edit-link,.edit-link{background:#E8F3FC!important;color:#075F9B!important}
+.status.confirmed,.status.pending,.status.divergent{background:#E8F3FC!important;color:#145D91!important}
+.selected-group.off-group .selected-group-head b,.selected-group.work-group .selected-group-head b{background:#E8F3FC!important;color:#075F9B!important}
+.selected-group{border-color:#DCE8F1!important;background:#fff!important}
+.region-tag{background:#E8F3FC!important;color:#145D91!important}
+.dot,.legend .dot{background:#0878C9!important}
+.off-group,.work-group{background:#fff!important}
+#mobileBottomNav{background:#082F50!important}
+#mobileBottomNav button.active{background:#155B8D!important}
+.toast{background:#0B3558!important}
+#teamPage,#teamFrame{background:#F3F8FC!important}
+</style>
 </head>
 <body>
 <div id="mobileSidebarBackdrop" aria-hidden="true"></div>
@@ -547,9 +595,11 @@ function setEditPermission(){
 async function hydrateCloud(){
  appHydrating=true;setCloudStatus("Carregando dados...");
  try{
-  const schedule=await loadSharedRow("schedule");
+  const [schedule,team]=await Promise.all([loadSharedRow("schedule"),loadSharedRow("team")]);
   if(schedule){records=Array.isArray(schedule.records)?schedule.records:[];Object.assign(holidays,schedule.holidays||{});localStorage.setItem("supervisor_schedule_pro_v1",JSON.stringify(records));localStorage.setItem("supervisor_schedule_holidays_v1",JSON.stringify(holidays));}
   else setCloudStatus("Aguardando migração inicial");
+  if(team){teamPeople=Array.isArray(team.people)?team.people:[];teamVacations=Array.isArray(team.vacations)?team.vacations:[];localStorage.setItem("escala_staff_v3",JSON.stringify(teamPeople));localStorage.setItem("escala_vac_v3",JSON.stringify(teamVacations))}
+  else{try{teamPeople=JSON.parse(localStorage.getItem("escala_staff_v3")||"[]");teamVacations=JSON.parse(localStorage.getItem("escala_vac_v3")||"[]")}catch{teamPeople=[];teamVacations=[]}}
   cloudReady=true;appHydrating=false;showMainApp();setEditPermission();render();if(typeof renderValidation==="function")renderValidation();
   setCloudStatus(schedule?"Sincronizado":"Dados locais não migrados");
   const frame=document.getElementById("teamFrame");if(frame)frame.contentWindow?.location.reload();
@@ -557,10 +607,18 @@ async function hydrateCloud(){
   cloudChannel=cloudClient.channel("scale-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
    if(payload.new?.state_key==="schedule"){
     const state=payload.new.payload||{},incomingRecords=Array.isArray(state.records)?state.records:[],incomingHolidays=state.holidays||{};
-    if(JSON.stringify(records)===JSON.stringify(incomingRecords)&&JSON.stringify(holidays)===JSON.stringify(incomingHolidays))return;
-    appHydrating=true;records=incomingRecords;Object.assign(holidays,incomingHolidays);
-    localStorage.setItem("supervisor_schedule_pro_v1",JSON.stringify(records));localStorage.setItem("supervisor_schedule_holidays_v1",JSON.stringify(holidays));
-    appHydrating=false;render();if(typeof renderValidation==="function")renderValidation();setCloudStatus("Atualizado por outro usuário");
+    if(JSON.stringify(records)!==JSON.stringify(incomingRecords)||JSON.stringify(holidays)!==JSON.stringify(incomingHolidays)){
+     appHydrating=true;records=incomingRecords;Object.assign(holidays,incomingHolidays);
+     localStorage.setItem("supervisor_schedule_pro_v1",JSON.stringify(records));localStorage.setItem("supervisor_schedule_holidays_v1",JSON.stringify(holidays));
+     appHydrating=false;render();if(typeof renderValidation==="function")renderValidation();setCloudStatus("Atualizado por outro usuário");
+    }
+   }
+   if(payload.new?.state_key==="team"){
+    const state=payload.new.payload||{},incomingPeople=Array.isArray(state.people)?state.people:[],incomingVacations=Array.isArray(state.vacations)?state.vacations:[];
+    if(JSON.stringify(teamPeople)===JSON.stringify(incomingPeople)&&JSON.stringify(teamVacations)===JSON.stringify(incomingVacations))return;
+    teamPeople=incomingPeople;teamVacations=incomingVacations;
+    localStorage.setItem("escala_staff_v3",JSON.stringify(teamPeople));localStorage.setItem("escala_vac_v3",JSON.stringify(teamVacations));
+    render();setCloudStatus("Férias atualizadas por outro usuário");
    }
   }).subscribe();
  }catch(error){console.error(error);appHydrating=false;setCloudStatus("Falha ao carregar os dados públicos: "+error.message)}
@@ -595,6 +653,16 @@ const supervisors=[
  {name:"Paulo Vitor Prudêncio de Queiroz",region:"RJ/ES"},{name:"Marcus Cordeiro Silva Leal",region:"NO/NE"},
  {name:"Francisco Ferreira Da Silva",region:"SP"},{name:"Osmir Ferreira de Almeida",region:"SP"}
 ];
+let teamPeople=[],teamVacations=[];
+const normalizePersonName=value=>String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+function vacationsForDate(key){
+ return teamVacations.filter(v=>v.start<=key&&v.end>=key&&!["Cancelada","Concluída"].includes(v.status)).map(v=>{
+  const person=teamPeople.find(p=>String(p.id)===String(v.personId));
+  const name=person?.name||v.personName||"";
+  const supervisor=supervisors.find(p=>normalizePersonName(p.name)===normalizePersonName(name));
+  return supervisor?{...v,supervisor,affectsAvailability:["Aprovada","Em férias"].includes(v.status)}:null;
+ }).filter(Boolean);
+}
 const holidays={"2026-12-25":"Natal","2027-01-01":"Confraternização Universal","2027-03-26":"Paixão de Cristo","2027-04-21":"Tiradentes","2027-05-01":"Dia do Trabalho","2027-09-07":"Independência do Brasil","2027-10-12":"Nossa Senhora Aparecida","2027-11-02":"Finados","2027-11-15":"Proclamação da República","2027-11-20":"Consciência Negra","2027-12-25":"Natal"};
 try{Object.assign(holidays,JSON.parse(localStorage.getItem("supervisor_schedule_holidays_v1")||"{}"))}catch{}
 const $=id=>document.getElementById(id), dateKey=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -613,7 +681,7 @@ function render(){
  const visibleRecords=records.filter(r=>!personFilter||r.name===personFilter);
  const weekdays=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
  const renderDay=(d,compact=false)=>{
-  const k=dateKey(d),dayRecords=visibleRecords.filter(r=>r.date===k),offNames=new Set(dayRecords.map(r=>r.name)),hasSchedule=dayRecords.length>0,working=hasSchedule&&!holidays[k]?supervisors.filter(p=>!offNames.has(p.name)):[];
+  const k=dateKey(d),dayRecords=visibleRecords.filter(r=>r.date===k),dayVacations=vacationsForDate(k),offNames=new Set(dayRecords.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),hasSchedule=dayRecords.length>0,working=!holidays[k]?supervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name)):[];
   const cell=document.createElement("div");
   cell.className="day"+(d.getMonth()!==view.getMonth()?" outside":"")+(k===dateKey(selected)?" selected":"")+(k===dateKey(today)?" today":"");
   cell.setAttribute("role","button");cell.setAttribute("tabindex","0");cell.setAttribute("aria-label",d.toLocaleDateString("pt-BR"));
@@ -624,14 +692,17 @@ function render(){
   if(k===dateKey(today)){const tag=document.createElement("span");tag.className="today-label";tag.textContent="HOJE";top.append(tag)}
   cell.append(top);
   if(holidays[k]){const hol=document.createElement("div");hol.className="day-holiday";hol.textContent=holidays[k];cell.append(hol)}
-  if(hasSchedule){
-   const off=document.createElement("div");off.className="calendar-summary off-summary";off.innerHTML='<b>'+dayRecords.length+'</b> '+(dayRecords.length===1?'folga':'folgas');cell.append(off);
-   if(!holidays[k]){const work=document.createElement("div");work.className="calendar-summary work-summary";work.innerHTML='<b>'+working.length+'</b> trabalhando';cell.append(work)}
-   if(compact){const initials=document.createElement("div");initials.className="calendar-initials";initials.textContent=dayRecords.map(r=>r.name.split(/\\s+/).map(n=>n[0]).join("").slice(0,2).toUpperCase()).join(" · ");cell.append(initials)}
+  if(hasSchedule||dayVacations.length){
+   if(hasSchedule){const off=document.createElement("div");off.className="calendar-summary off-summary";off.innerHTML='<b>'+dayRecords.length+'</b> '+(dayRecords.length===1?'folga':'folgas');cell.append(off)}
+   if(dayVacations.length){const vac=document.createElement("div");vac.className="calendar-summary work-summary";vac.innerHTML='<b>'+dayVacations.length+'</b> '+(dayVacations.length===1?'em férias':'em férias / programadas');cell.append(vac)}
+   if(!holidays[k]){const work=document.createElement("div");work.className="calendar-summary work-summary";work.innerHTML='<b>'+working.length+'</b> previstos para trabalhar';cell.append(work)}
+   if(compact&&dayRecords.length){const initials=document.createElement("div");initials.className="calendar-initials";initials.textContent=dayRecords.map(r=>r.name.split(/\\s+/).map(n=>n[0]).join("").slice(0,2).toUpperCase()).join(" · ");cell.append(initials)}
    const limit=compact?7:2;
    dayRecords.slice(0,limit).forEach(r=>{const ev=document.createElement("div");ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"confirmed");ev.textContent=r.name.split(" ")[0];cell.append(ev)});
-   if(dayRecords.length>limit){const more=document.createElement("div");more.className="calendar-more";more.textContent="+"+(dayRecords.length-limit)+" outros";cell.append(more)}
-  }else if(!holidays[k]){const empty=document.createElement("div");empty.className="calendar-no-data";empty.textContent="Sem folgas";cell.append(empty)}
+   dayVacations.slice(0,compact?3:1).forEach(v=>{const ev=document.createElement("div");ev.className="event vacation-event";ev.textContent="Férias · "+v.supervisor.name.split(" ")[0];ev.title=v.supervisor.name+" · "+v.status;cell.append(ev)});
+   const totalEvents=dayRecords.length+dayVacations.length,shownEvents=Math.min(dayRecords.length,limit)+Math.min(dayVacations.length,compact?3:1);
+   if(totalEvents>shownEvents){const more=document.createElement("div");more.className="calendar-more";more.textContent="+"+(totalEvents-shownEvents)+" outros";cell.append(more)}
+  }else if(!holidays[k]){const empty=document.createElement("div");empty.className="calendar-no-data";empty.textContent="Sem folgas ou férias";cell.append(empty)}
   return cell;
  };
  if(calendarMode==="month"){
@@ -667,12 +738,13 @@ function renderMetrics(){
  document.querySelectorAll("#metrics .metric").forEach((card,i)=>{let note=card.querySelector("small");if(note&&i>0){const base=note.dataset.base||note.textContent;note.dataset.base=base;note.textContent=base+" · "+periodLabel;}});
 }
 function renderSide(){
- const k=dateKey(selected),dayOff=records.filter(r=>r.date===k),offNames=new Set(dayOff.map(r=>r.name)),isHoliday=!!holidays[k],working=isHoliday?[]:supervisors.filter(p=>!offNames.has(p.name));
+ const k=dateKey(selected),dayOff=records.filter(r=>r.date===k),dayVacations=vacationsForDate(k),offNames=new Set(dayOff.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),isHoliday=!!holidays[k],working=isHoliday?[]:supervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name));
  $("selectedTitle").textContent=selected.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
  $("selectedSub").textContent=isHoliday?'Feriado nacional · '+holidays[k]:'Resumo da escala prevista para esta data';
  const list=$("dayList");list.innerHTML="";
  const summary=document.createElement("div");summary.className="selected-day-summary";
- summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada.</div>')+'</div><div class="selected-group work-group"><div class="selected-group-head"><span>Previstos para trabalhar</span><b>'+working.length+'</b></div>'+(isHoliday?'<div class="selected-empty">Feriado nacional. Consulte as orientações operacionais.</div>':working.map(p=>'<div class="selected-person"><span>'+safe(p.name)+'</span><small>'+safe(p.region)+'</small></div>').join("")||'<div class="selected-empty">Nenhum supervisor previsto para trabalhar.</div>')+'</div>';
+ const vacationSection=dayVacations.length?'<div class="selected-group vacation-group"><div class="selected-group-head"><span>Férias na data</span><b>'+dayVacations.length+'</b></div>'+dayVacations.map(v=>'<div class="selected-person"><span>'+safe(v.supervisor.name)+'</span><small>'+safe(v.status)+(v.cover?' · Vai render: '+safe(v.cover):'')+'</small></div>').join("")+'</div>':'';
+ summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada.</div>')+'</div>'+vacationSection+'<div class="selected-group work-group"><div class="selected-group-head"><span>Previstos para trabalhar</span><b>'+working.length+'</b></div>'+(isHoliday?'<div class="selected-empty">Feriado nacional. Consulte as orientações operacionais.</div>':working.map(p=>'<div class="selected-person"><span>'+safe(p.name)+'</span><small>'+safe(p.region)+'</small></div>').join("")||'<div class="selected-empty">Nenhum supervisor previsto para trabalhar.</div>')+'</div>';
  list.append(summary);
  list.querySelectorAll("[data-edit]").forEach(b=>{b.hidden=!canEditCloud();b.onclick=()=>openModal(b.dataset.edit)});
  
@@ -701,7 +773,21 @@ $("eventForm").onsubmit=e=>{
 $("deleteBtn").onclick=()=>{if(editingId&&confirm("Deseja excluir este registro?")){records=records.filter(x=>x.id!==editingId);persist();$("modal").close();render();toast("Registro excluído.")}};
 
 function excelRows(){return records.map(r=>({"Data prevista":r.date,"Supervisor":r.name,"Região":r.region,"Situação":r.status,"Conferida em":r.realDate||"","Observações":r.notes||""}))}
-function exportExcel(){if(!window.XLSX){toast("Biblioteca Excel não carregou. Atualize a página.");return}const rows=excelRows();const ws=XLSX.utils.json_to_sheet(rows.length?rows:[{"Data prevista":"","Supervisor":"","Região":"","Situação":"","Data realizada":"","Observações":""}]);ws["!cols"]=[{wch:15},{wch:34},{wch:12},{wch:16},{wch:16},{wch:42}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Folgas");const team=XLSX.utils.json_to_sheet(supervisors.map(p=>({"Supervisor":p.name,"Região":p.region})));XLSX.utils.book_append_sheet(wb,team,"Supervisores");XLSX.writeFile(wb,"escala-supervisores.xlsx");toast("Excel exportado.")}
+function exportExcel(){
+ if(!window.XLSX){toast("Biblioteca Excel não carregou. Atualize a página.");return}
+ const rows=excelRows(),ws=XLSX.utils.json_to_sheet(rows.length?rows:[{"Data prevista":"","Supervisor":"","Região":"","Situação":"","Conferida em":"","Observações":""}]);
+ ws["!cols"]=[{wch:15},{wch:34},{wch:12},{wch:16},{wch:16},{wch:42}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Folgas");
+ const team=XLSX.utils.json_to_sheet(supervisors.map(p=>({"Supervisor":p.name,"Região":p.region})));XLSX.utils.book_append_sheet(wb,team,"Supervisores");
+ const vacations=teamVacations.filter(v=>!["Cancelada","Concluída"].includes(v.status)).map(v=>{
+  const person=teamPeople.find(p=>String(p.id)===String(v.personId))||{};
+  return {"Colaborador":person.name||v.personName||"","Cargo":person.role||"","Região":person.region||"","Início":v.start,"Fim":v.end,"Retorno":v.end?new Date(v.end+"T12:00:00").setDate(new Date(v.end+"T12:00:00").getDate()+1):"","Status":v.status,"Impacto na escala":["Aprovada","Em férias"].includes(v.status)?"Não previsto para trabalhar":"Aguardando aprovação","Quem vai render":v.cover||"","Aprovado por":v.approver||"","Observações":v.notes||""}
+ });
+ const vacSheet=XLSX.utils.json_to_sheet(vacations.length?vacations:[{"Colaborador":"","Cargo":"","Região":"","Início":"","Fim":"","Retorno":"","Status":"","Impacto na escala":"","Quem vai render":"","Aprovado por":"","Observações":""}]);
+ vacSheet["!cols"]=[{wch:34},{wch:18},{wch:14},{wch:14},{wch:14},{wch:14},{wch:22},{wch:30},{wch:34},{wch:22},{wch:40}];
+ XLSX.utils.book_append_sheet(wb,vacSheet,"Férias");
+ XLSX.writeFile(wb,"escala-supervisores.xlsx");toast("Excel exportado com folgas e férias.");
+}
 function downloadTemplate(){if(!window.XLSX){toast("Biblioteca Excel não carregou.");return}const ws=XLSX.utils.json_to_sheet([{"Data prevista":"2027-01-05","Supervisor":supervisors[0].name,"Região":supervisors[0].region,"Situação":"Pendente","Data realizada":"","Observações":""}]);ws["!cols"]=[{wch:15},{wch:34},{wch:12},{wch:16},{wch:16},{wch:42}];const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Folgas");XLSX.writeFile(wb,"modelo-importacao-folgas.xlsx")}
 function normalizeDate(v){if(v instanceof Date)return dateKey(v);if(typeof v==="number"&&window.XLSX){const d=XLSX.SSF.parse_date_code(v);if(d)return dateKey(new Date(d.y,d.m-1,d.d,12))}const s=String(v||"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(s))return s;const m=s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");return ""}
 function importExcelFile(file){
