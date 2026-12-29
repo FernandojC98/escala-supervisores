@@ -558,7 +558,7 @@ async function refreshMembers(){
  body.querySelectorAll("[data-member-save]").forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.memberSave,role=body.querySelector('[data-member-role="'+id+'"]').value;
   const active=body.querySelector('[data-member-active="'+id+'"]').value==="true";
-  const {error:updateError}=await cloudClient.from("app_members").update({role,active,updated_at:new Date().toISOString()}).eq("user_id",id);
+  const {error:updateError}=await cloudClient.from("app_members").update({role,active}).eq("user_id",id);
   if(updateError){toast("Não foi possível atualizar: "+updateError.message);return}
   toast("Acesso atualizado.");refreshMembers();
  });
@@ -630,6 +630,7 @@ document.getElementById("migrateCloudBtn").addEventListener("click",async()=>{
  const localHolidays=(()=>{try{return JSON.parse(localStorage.getItem("supervisor_schedule_holidays_v1")||"{}")}catch{return {}}})();
  const localPeople=(()=>{try{return JSON.parse(localStorage.getItem("escala_staff_v3")||"null")}catch{return null}})();
  const localVacations=(()=>{try{return JSON.parse(localStorage.getItem("escala_vac_v3")||"[]")}catch{return []}})();
+ if(!localRecords.length&&!localVacations.length&&(!localPeople||!localPeople.length)){toast("Nenhum dado local foi encontrado. Faça esta migração no dispositivo antigo ou importe um backup.");return}
  const [remoteSchedule,remoteTeam]=await Promise.all([loadSharedRow("schedule"),loadSharedRow("team")]);
  const hasRemote=!!(remoteSchedule||remoteTeam);
  const msg=hasRemote?"Já existem dados na nuvem. Deseja substituir os dados compartilhados pelos deste dispositivo? Isso pode sobrescrever alterações dos demais usuários.":"Enviar os dados atuais deste dispositivo para a nuvem? Os dados locais não serão apagados.";
