@@ -157,26 +157,71 @@ const TEAM_SUPABASE_KEY="sb_publishable_iGdFx4EbrUpTzbNGU3MaHg__IVlcja-";
 const teamCloud=window.supabase.createClient(TEAM_SUPABASE_URL,TEAM_SUPABASE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let teamCloudReady=false,teamCloudRole=null,teamCloudUser=null,teamCloudChannel=null,teamHydrating=false;
 const teamCanEdit=()=>teamCloudReady;
+function normalizeRosterName(value){
+ return String(value||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/\s+/g," ").trim();
+}
+function mergeTeamRoster(...sources){
+ const merged=[];
+ for(const source of sources){
+  for(const incoming of (Array.isArray(source)?source:[])){
+   if(!incoming||!incoming.name)continue;
+   const key=normalizeRosterName(incoming.name);
+   let index=merged.findIndex(p=>normalizeRosterName(p.name)===key);
+   if(index<0){
+    const candidates=merged.map((p,i)=>({p,i,n:normalizeRosterName(p.name)})).filter(x=>x.n.startsWith(key+" ")||key.startsWith(x.n+" "));
+    if(candidates.length===1)index=candidates[0].i;
+   }
+   if(index<0){merged.push({...incoming});continue}
+   const current=merged[index];
+   merged[index]={
+    ...current,...incoming,
+    id:incoming.id||current.id,
+    name:current.name.length>=String(incoming.name).length?current.name:incoming.name,
+    role:incoming.role||current.role,
+    region:incoming.region||current.region,
+    balance:incoming.balance??current.balance,
+    active:incoming.active||current.active
+   };
+  }
+ }
+ return merged;
+}
 async function teamLoadCloud(){
  const {data,error:stateError}=await teamCloud.from("shared_state").select("payload").eq("state_key","team").maybeSingle();
  if(stateError)throw stateError;
- if(stateError==null&&data?.payload){
-  teamHydrating=true;
-  if(Array.isArray(data.payload.people))people=data.payload.people;
-  if(Array.isArray(data.payload.vacations))vacations=data.payload.vacations;
-  localStorage.setItem("escala_staff_v3",JSON.stringify(people));
-  localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
-  teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();
+ const remotePeople=Array.isArray(data?.payload?.people)?data.payload.people:[];
+ const remoteVacations=Array.isArray(data?.payload?.vacations)?data.payload.vacations:[];
+ const localPeople=Array.isArray(people)?people:[];
+ const mergedPeople=mergeTeamRoster(seed,localPeople,remotePeople);
+ const peopleNeedRepair=JSON.stringify(mergedPeople)!==JSON.stringify(remotePeople);
+ teamHydrating=true;
+ people=mergedPeople;
+ if(data?.payload)vacations=remoteVacations;
+ else vacations=Array.isArray(vacations)?vacations:[];
+ localStorage.setItem("escala_staff_v3",JSON.stringify(people));
+ localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
+ teamHydrating=false;teamCloudReady=true;teamApplyPermissions();
+ renderPeople();renderVac();renderCalendar();refreshVacationPeople();
+ if(peopleNeedRepair){
+  const {error:repairError}=await teamCloud.from("shared_state").upsert({
+   state_key:"team",payload:{people,vacations},
+   updated_at:new Date().toISOString(),updated_by:null
+  },{onConflict:"state_key"});
+  if(repairError)console.error("Não foi possível restaurar a lista completa na nuvem:",repairError);
  }
- teamCloudReady=true;teamApplyPermissions();
  if(teamCloudChannel)teamCloud.removeChannel(teamCloudChannel);
  teamCloudChannel=teamCloud.channel("team-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
   if(payload.new?.state_key==="team"){
-   const state=payload.new.payload||{},incomingPeople=Array.isArray(state.people)?state.people:people,incomingVacations=Array.isArray(state.vacations)?state.vacations:vacations;
+   const state=payload.new.payload||{};
+   const incomingPeople=mergeTeamRoster(seed,people,Array.isArray(state.people)?state.people:[]);
+   const incomingVacations=Array.isArray(state.vacations)?state.vacations:[];
    if(JSON.stringify(people)===JSON.stringify(incomingPeople)&&JSON.stringify(vacations)===JSON.stringify(incomingVacations))return;
    teamHydrating=true;people=incomingPeople;vacations=incomingVacations;
    localStorage.setItem("escala_staff_v3",JSON.stringify(people));localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
    teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();teamApplyPermissions();
+   if(JSON.stringify(incomingPeople)!==JSON.stringify(state.people||[])){
+    teamCloud.from("shared_state").upsert({state_key:"team",payload:{people:incomingPeople,vacations},updated_at:new Date().toISOString(),updated_by:null},{onConflict:"state_key"}).then(({error})=>{if(error)console.error("Falha ao completar equipe na nuvem:",error)});
+   }
   }
  }).subscribe();
 }
