@@ -453,18 +453,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
 }
 #metrics{grid-template-columns:repeat(5,minmax(0,1fr))}@media(max-width:1050px){#metrics{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:650px){#metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}#validationPage #validationTable{min-width:760px;border-collapse:collapse}#validationPage #validationTable thead{display:table-header-group}#validationPage #validationTable tbody tr{display:table-row;background:#fffdf8;box-shadow:none;outline:0}#validationPage #validationTable td{display:table-cell;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}#validationPage .validation-table-wrap{overflow-x:auto}#validationPage .validation-actions{display:flex;gap:6px;align-items:center}#validationPage .validation-actions button{min-height:36px;padding:6px 9px}#validationPage .validation-toolbar{flex-wrap:wrap}#validationPage .validation-toolbar button{min-height:40px}.row-select,#selectAllPending{width:18px;height:18px;accent-color:#54766f}.event.pending{background:#f2dfb8!important;color:#69480f!important;border-left:3px solid #b18443}.event.confirmed{background:#dcebe1!important;color:#245b3d!important;border-left:3px solid #477c66}.event.divergent{background:#f4deda!important;color:#873c31!important;border-left:3px solid #a85d4b}.day-holiday{background:#e5e7eb!important;color:#303946!important;font-weight:800}.calendar-more{font-weight:900;background:#e8efeb;border-radius:6px;padding:3px 5px;color:#344e44}button,input,select,textarea{min-height:40px}@media(max-width:700px){#validationPage #validationTable{min-width:760px}#validationPage .validation-toolbar>*{width:100%}}.calendar-initials{font-size:9px;font-weight:900;line-height:1.35;color:#354e43;overflow-wrap:anywhere}.event.confirmed{background:#dcebe1!important;color:#245b3d!important;border-left:3px solid #477c66}.event.pending{background:#f2dfb8!important;color:#69480f!important;border-left:3px solid #b18443}.event.divergent{background:#f4deda!important;color:#873c31!important;border-left:3px solid #a85d4b}.day-holiday{background:#e5e7eb!important;color:#303946!important;font-weight:800}@media(max-width:700px){.calendar-initials{font-size:7px}}.nav-item{min-height:44px}.btn,.icon-btn,.quick-confirm,.quick-diverge,.edit-link{min-height:44px}.validation-toolbar select{min-height:44px}.day{min-width:0}.day:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #54766f;outline-offset:2px}.calendar-more{font-size:10px!important}.calendar-initials{padding:2px 0}@media(max-width:380px){.content{padding-left:10px;padding-right:10px}.metrics{gap:7px}.metric{padding:12px}.metric strong{font-size:21px}.calendar{gap:3px}.day{padding:4px 3px;min-height:98px}.calendar-summary{font-size:7px}.event{font-size:7px!important;padding:2px 3px!important}}#teamPage{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}#teamFrame{display:block;width:100%;height:calc(100vh - 100px);min-height:850px;border:0;border-radius:14px;background:var(--bg)}@media(max-width:850px){#teamFrame{height:calc(100vh - 80px);min-height:900px}}#teamPage{padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important}#teamFrame{display:block;width:100%;height:1200px;border:0;border-radius:14px;background:var(--bg)}@media(max-width:850px){#teamFrame{height:1500px}}</style>
 <style>
-#authGate{position:fixed;inset:0;z-index:20000;display:grid;place-items:center;padding:20px;background:linear-gradient(145deg,#0b2d4d,#17649c)}
-#authGate .auth-card{width:min(420px,100%);padding:28px;border-radius:18px;background:#fff;box-shadow:0 24px 70px #061d35aa}
-#authGate h1{font-size:23px;margin:0 0 6px;color:#123b63}
-#authGate p{color:#62788c;font-size:13px;line-height:1.5}
-#authGate label{display:block;font-size:11px;font-weight:800;color:#37546c;margin:14px 0 5px}
-#authGate input{width:100%;padding:12px;border:1px solid #d6e2ed;border-radius:9px}
-#authGate .auth-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:18px}
-#authGate button{padding:11px 12px;border-radius:9px;font-weight:800}
-#authLogin{background:#0878c9;color:#fff}#authSignup{background:#e8f3fc;color:#145b91}
-#authMessage{min-height:38px;margin:12px 0 0;color:#9b4b2e;font-size:12px}
-.cloud-status{font-size:11px;color:#567187;background:#eaf3fb;padding:6px 9px;border-radius:20px;font-weight:700}
-#logoutBtn{background:#e8f3fc;color:#145b91;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}
+ .cloud-status{font-size:11px;color:#567187;background:#eaf3fb;padding:6px 9px;border-radius:20px;font-weight:700}
 
 </style>
 </head>
@@ -821,6 +810,8 @@ document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",(
 
 render();
 showPage("calendar");
+setEditPermission();
+hydrateCloud();
 </script>
 <nav id="mobileBottomNav" aria-label="Navegação principal">
  <button type="button" data-mobile-page="calendar" onclick="showPage('calendar')"><span>▦</span>Calendário</button>
