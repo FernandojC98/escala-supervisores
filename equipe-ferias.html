@@ -205,4 +205,13 @@ $("exportDataBtn").onclick=exportAllData;
 
 function refreshVacationPeople(){const opts=people.filter(p=>p.active==="Ativo").map(p=>'<option value="'+p.id+'">'+esc(p.name)+' · '+esc(p.role)+'</option>').join("");$("vPerson").innerHTML=opts;$("vCover").innerHTML='<option value="">Selecione o substituto</option>'+opts;}refreshVacationPeople();
 renderPeople();renderVac();renderCalendar();
+</script><script>
+if(window.self!==window.top){
+ const embeddedStyle=document.createElement("style");
+ embeddedStyle.textContent="header,main>h1,.sub{display:none!important}body{background:transparent!important}main{max-width:none!important;margin:0!important;padding:10px 8px 28px!important}.tabs{position:sticky;top:0;z-index:20;background:#f3f6fa;padding:8px 0;margin-bottom:12px}.tab.active{background:#536f67!important;color:#fff!important}.panel,.kpi{box-shadow:none!important}.panel{border-radius:12px!important}";
+ document.head.appendChild(embeddedStyle);
+ const notifyHeight=()=>window.parent.postMessage({type:"team-frame-height",height:document.documentElement.scrollHeight},"*");
+ document.querySelectorAll("[data-tab]").forEach(button=>button.addEventListener("click",()=>setTimeout(notifyHeight,80)));
+ window.addEventListener("load",notifyHeight);window.addEventListener("resize",notifyHeight);setTimeout(notifyHeight,250);
+}
 </script></body></html>
