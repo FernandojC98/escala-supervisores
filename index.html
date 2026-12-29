@@ -535,7 +535,7 @@ body.auth-required .app{display:none}
  </form>
 </dialog>
 <div class="toast" id="toast"></div>
-<section id="authGate"><div class="auth-card"><h1>Escala de Supervisores</h1><p>Acesse com seu e-mail para consultar e atualizar a escala compartilhada.</p><form id="authForm"><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required><div class="auth-actions"><button type="submit" id="authLogin">Entrar</button><button type="button" id="authSignup">Criar acesso</button></div></form><div id="authMessage">Use sua conta autorizada. Novos cadastros aguardam liberação do administrador.</div></div></section>
+<section id="authGate"><div class="auth-card"><h1>Escala de Supervisores</h1><p>Acesse com seu e-mail para consultar e atualizar a escala compartilhada.</p><form id="authForm"><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required><div class="auth-actions"><button type="submit" id="authLogin">Entrar</button><button type="button" id="authSignup">Criar acesso</button></div><button type="button" id="authSignOut" style="width:100%;margin-top:8px;background:#eef3f7;color:#31506a">Sair / trocar conta</button></form><div id="authMessage">Use sua conta autorizada. Novos cadastros aguardam liberação do administrador.</div></div></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
@@ -554,13 +554,11 @@ async function refreshMembers(){
  body.innerHTML='<tr><td colspan="4">Carregando usuários...</td></tr>';
  const {data,error}=await cloudClient.from("app_members").select("user_id,email,display_name,role,active,created_at").order("created_at",{ascending:true});
  if(error){body.innerHTML='<tr><td colspan="4">Erro: '+safe(error.message)+'</td></tr>';return}
- body.innerHTML=(data||[]).map(m=>'<tr><td>'+safe(m.email)+'</td><td><span class="table-status '+(m.active?'Confirmada':'Pendente')+'">'+(m.active?'Ativo':'Aguardando aprovação')+'</span></td><td><select data-member-role="'+safe(m.user_id)+'"><option value="viewer" '+(m.role==='viewer'?'selected':'')+'>Visualizador</option><option value="editor" '+(m.role==='editor'?'selected':'')+'>Editor</option><option value="admin" '+(m.role==='admin'?'selected':'')+'>Administrador</option></select></td><td><button type="button" class="btn btn-primary" data-member-save="'+safe(m.user_id)+'">Salvar</button></td></tr>').join("")||'<tr><td colspan="4">Nenhum usuário cadastrado.</td></tr>';
+ body.innerHTML=(data||[]).map(m=>'<tr><td>'+safe(m.email)+'</td><td><select data-member-active="'+safe(m.user_id)+'"><option value="true" '+(m.active?'selected':'')+'>Ativo</option><option value="false" '+(!m.active?'selected':'')+'>Pendente / bloqueado</option></select></td><td><select data-member-role="'+safe(m.user_id)+'"><option value="viewer" '+(m.role==='viewer'?'selected':'')+'>Visualizador</option><option value="editor" '+(m.role==='editor'?'selected':'')+'>Editor</option><option value="admin" '+(m.role==='admin'?'selected':'')+'>Administrador</option></select></td><td><button type="button" class="btn btn-primary" data-member-save="'+safe(m.user_id)+'">Salvar</button></td></tr>').join("")||'<tr><td colspan="4">Nenhum usuário cadastrado.</td></tr>';
  body.querySelectorAll("[data-member-save]").forEach(btn=>btn.onclick=async()=>{
   const id=btn.dataset.memberSave,role=body.querySelector('[data-member-role="'+id+'"]').value;
-  const row=(data||[]).find(x=>x.user_id===id);
-  const active=row.active?confirm("Manter este usuário ativo? Cancelar desativa o acesso."):confirm("Ativar este usuário?");
-  const finalActive=row.active?active:true;
-  const {error:updateError}=await cloudClient.from("app_members").update({role,active:finalActive,updated_at:new Date().toISOString()}).eq("user_id",id);
+  const active=body.querySelector('[data-member-active="'+id+'"]').value==="true";
+  const {error:updateError}=await cloudClient.from("app_members").update({role,active,updated_at:new Date().toISOString()}).eq("user_id",id);
   if(updateError){toast("Não foi possível atualizar: "+updateError.message);return}
   toast("Acesso atualizado.");refreshMembers();
  });
@@ -615,6 +613,7 @@ document.getElementById("authForm").addEventListener("submit",async e=>{
  if(error){authMessage(error.message);return}
  await activateSession(data.session);
 });
+document.getElementById("authSignOut").addEventListener("click",async()=>{await cloudClient.auth.signOut();location.reload()});
 document.getElementById("authSignup").addEventListener("click",async()=>{
  const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
  if(!email||password.length<8){authMessage("Informe um e-mail e uma senha com pelo menos 8 caracteres.");return}
