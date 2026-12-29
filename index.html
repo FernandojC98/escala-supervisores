@@ -468,7 +468,7 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
 body.auth-required .app{display:none}
 </style>
 </head>
-<body>
+<body class="auth-required">
 <div id="mobileSidebarBackdrop" aria-hidden="true"></div>
 <div class="app">
  <aside class="sidebar">
@@ -476,7 +476,6 @@ body.auth-required .app{display:none}
   <div><div class="nav-label">Gestão</div>
    <button type="button" class="nav-item active" data-page="calendar" onclick="showPage('calendar')"><span class="nav-icon">▦</span>Calendário</button>
    <button type="button" class="nav-item" data-page="validation" onclick="showPage('validation')"><span class="nav-icon">✓</span>Validação de folgas</button>
-   <button type="button" class="nav-item" data-page="people" onclick="showPage('people')"><span class="nav-icon">♙</span>Equipe técnica</button>
    <button type="button" class="nav-item" data-page="team" onclick="showPage('team')"><span class="nav-icon">♧</span>Equipe técnica / Férias</button>
   </div>
   <div><div class="nav-label">Sistema</div>
