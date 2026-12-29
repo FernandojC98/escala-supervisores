@@ -146,7 +146,7 @@ input,select{border-color:#D2E3EF!important;color:#173A57!important}
 <section id="vacView" hidden>
  <div class="kpis" id="vacKpis"></div>
  <div class="panel"><div class="panel-head"><div><h2>Programação de férias</h2><p>Defina quem sairá de férias e quem ficará responsável pela cobertura durante o período.</p></div><div class="actions"><button class="btn light" id="exportDataBtn">Exportar dados</button><button class="btn primary" id="addVacBtn">＋ Programar férias</button></div></div>
- <form id="vacForm" class="form" hidden><div class="field wide"><label>Quem será rendido (titular em férias)</label><select id="vPerson" required></select></div><div class="field"><label>Início</label><input id="vStart" type="date" required></div><div class="field"><label>Fim</label><input id="vEnd" type="date" required></div><div class="field wide"><label>Quem vai render (opcional)</label><select id="vCover"><option value="">Ainda não definido</option></select></div><details class="optional-fields"><summary>Detalhes adicionais (opcional)</summary><div class="optional-grid"><div class="field"><label>Status</label><select id="vStatus"><option>Planejada</option><option>Aguardando aprovação</option><option>Aprovada</option><option>Em férias</option><option>Concluída</option><option>Cancelada</option></select></div><div class="field"><label>Aprovado por</label><input id="vApprover" placeholder="Nome do aprovador"></div><div class="field wide"><label>Observações</label><input id="vNotes" placeholder="Informação adicional, se necessário"></div></div></details><div class="form-actions"><button type="button" class="btn light" id="cancelVac">Cancelar</button><button class="btn primary">Salvar período</button></div></form>
+ <form id="vacForm" class="form" hidden><div class="field wide"><label>Quem será rendido (titular em férias)</label><select id="vPerson" required></select></div><div class="field"><label>Início</label><input id="vStart" type="date" required></div><div class="field"><label>Fim</label><input id="vEnd" type="date" required></div><div class="field wide"><label>Quem vai render (opcional)</label><select id="vCover"><option value="">Ainda não definido</option></select></div><details class="optional-fields"><summary>Detalhes adicionais (opcional)</summary><div class="optional-grid"><div class="field"><label>Status</label><select id="vStatus"><option>Planejada</option><option>Aguardando aprovação</option><option>Aprovada</option><option>Em férias</option><option>Concluída</option><option>Cancelada</option></select></div><div class="field"><label>Aprovado por</label><input id="vApprover" placeholder="Nome do aprovador"></div><div class="field wide"><label>Observações</label><input id="vNotes" placeholder="Informação adicional, se necessário"></div></div></details><div class="form-actions"><button type="button" class="btn light" id="cancelVac">Cancelar</button><button type="submit" class="btn primary">Salvar período</button></div></form>
  <div class="filters"><select id="yearFilter"></select><select id="vacStatusFilter"><option value="">Todos os status</option><option>Planejada</option><option>Aguardando aprovação</option><option>Aprovada</option><option>Em férias</option><option>Concluída</option><option>Cancelada</option></select></div>
  <div class="scroll"><table><thead><tr><th>Colaborador</th><th>Cargo</th><th>Início</th><th>Fim</th><th>Retorno</th><th>Dias</th><th>Status</th><th>Quem vai render</th><th></th></tr></thead><tbody id="vacRows"></tbody></table></div></div>
 </section>
@@ -255,11 +255,67 @@ function editPerson(id){editingPerson=id;const p=people.find(x=>x.id===id);$("pN
 $("addPersonBtn").onclick=()=>{editingPerson=null;$("personForm").reset();$("pBalance").value=30;$("personForm").hidden=false};
 $("cancelPerson").onclick=()=>$("personForm").hidden=true;
 $("personForm").onsubmit=e=>{e.preventDefault();const name=$("pName").value.trim(),old=people.find(p=>p.id===editingPerson);if(people.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p!==old)){alert("Nome já cadastrado.");return}const p={id:old?.id||"p"+Date.now(),name,role:$("pRole").value,region:$("pRegion").value.trim(),balance:Number($("pBalance").value),active:$("pActive").value};if(old)people=people.map(x=>x===old?p:x);else people.push(p);save();$("personForm").hidden=true;renderPeople();refreshVacationPeople();renderVac();renderCalendar()};
-function renderVac(){const y=$("yearFilter"),old=y.value,years=[...new Set([new Date().getFullYear(),...vacations.map(v=>+v.start.slice(0,4))])].sort((a,b)=>b-a);y.innerHTML=years.map(n=>'<option>'+n+'</option>').join("");y.value=years.includes(+old)?old:String(years[0]);const list=vacations.filter(v=>v.start.startsWith(y.value)&&v.status!=="Cancelada");$("vacKpis").innerHTML=[["COLABORADORES",people.filter(p=>p.active==="Ativo").length],["PERÍODOS PROGRAMADOS",list.length],["DIAS PROGRAMADOS",list.reduce((n,v)=>n+days(v.start,v.end),0)],["AGUARDANDO APROVAÇÃO",list.filter(v=>["Planejada","Aguardando aprovação"].includes(v.status)).length]].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");const st=$("vacStatusFilter").value;const rows=list.filter(v=>!st||v.status===st).sort((a,b)=>a.start.localeCompare(b.start));$("vacRows").innerHTML=rows.map(v=>{const p=people.find(x=>x.id===v.personId)||{};return '<tr><td><b>'+esc(p.name||"Colaborador")+'</b></td><td>'+esc(p.role||"—")+'</td><td>'+v.start.split("-").reverse().join("/")+'</td><td>'+v.end.split("-").reverse().join("/")+'</td><td>'+returnDay(v.end)+'</td><td>'+days(v.start,v.end)+'</td><td>'+esc(v.status)+'</td><td>'+esc(v.cover||"—")+'</td><td><button class="edit" data-edit-vac="'+v.id+'">Editar</button></td></tr>'}).join("")||'<tr><td colspan="9" class="empty">Nenhuma programação para este ano.</td></tr>';$("vacRows").querySelectorAll("[data-edit-vac]").forEach(b=>b.onclick=()=>editVacation(b.dataset.editVac))}
-function editVacation(id){editingVac=id;const v=vacations.find(x=>x.id===id);$("vPerson").value=v?.personId||"";$("vStart").value=v?.start||"";$("vEnd").value=v?.end||"";$("vStatus").value=v?.status||"Planejada";$("vCover").value=v?.coverId||v?.cover||"";$("vApprover").value=v?.approver||"";$("vNotes").value=v?.notes||"";$("vacForm").hidden=false}
-$("addVacBtn").onclick=()=>{editingVac=null;$("vacForm").reset();$("vPerson").value=people.find(p=>p.active==="Ativo")?.id||"";$("vacForm").hidden=false};
-$("cancelVac").onclick=()=>$("vacForm").hidden=true;
-$("vacForm").onsubmit=e=>{e.preventDefault();const personId=$("vPerson").value,start=$("vStart").value,end=$("vEnd").value;if(end<start){alert("A data final deve ser posterior à inicial.");return}if(vacations.some(v=>v.id!==editingVac&&v.personId===personId&&v.status!=="Cancelada"&&v.start<=end&&v.end>=start)){alert("Já existe um período de férias sobreposto para este colaborador.");return}const v={id:editingVac||"v"+Date.now(),personId,start,end,status:$("vStatus").value,coverId:$("vCover").value,cover:people.find(p=>p.id===$("vCover").value)?.name||"",approver:$("vApprover").value.trim(),notes:$("vNotes").value.trim()};if(editingVac)vacations=vacations.map(x=>x.id===editingVac?v:x);else vacations.push(v);save();$("vacForm").hidden=true;renderVac();renderCalendar()};
+function renderVac(){const y=$("yearFilter"),old=y.value,years=[...new Set([new Date().getFullYear(),...vacations.map(v=>+v.start.slice(0,4))])].sort((a,b)=>b-a);y.innerHTML=years.map(n=>'<option>'+n+'</option>').join("");y.value=years.includes(+old)?old:String(years[0]);const list=vacations.filter(v=>v.start.startsWith(y.value)&&v.status!=="Cancelada");$("vacKpis").innerHTML=[["COLABORADORES",people.filter(p=>p.active==="Ativo").length],["PERÍODOS PROGRAMADOS",list.length],["DIAS PROGRAMADOS",list.reduce((n,v)=>n+days(v.start,v.end),0)],["AGUARDANDO APROVAÇÃO",list.filter(v=>["Planejada","Aguardando aprovação"].includes(v.status)).length]].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");const st=$("vacStatusFilter").value;const rows=list.filter(v=>!st||v.status===st).sort((a,b)=>a.start.localeCompare(b.start));$("vacRows").innerHTML=rows.map(v=>{const p=people.find(x=>x.id===v.personId)||{};return '<tr><td><b>'+esc(p.name||"Colaborador")+'</b></td><td>'+esc(p.role||"—")+'</td><td>'+v.start.split("-").reverse().join("/")+'</td><td>'+v.end.split("-").reverse().join("/")+'</td><td>'+returnDay(v.end)+'</td><td>'+days(v.start,v.end)+'</td><td>'+esc(v.status)+'</td><td>'+esc(v.cover||"—")+'</td><td><button type="button" class="edit" data-edit-vac="'+esc(v.id)+'">Editar</button></td></tr>'}).join("")||'<tr><td colspan="9" class="empty">Nenhuma programação para este ano.</td></tr>';$("vacRows").querySelectorAll("[data-edit-vac]").forEach(b=>b.onclick=()=>editVacation(b.dataset.editVac))}
+function editVacation(id){
+ const v=vacations.find(x=>String(x.id)===String(id));
+ if(!v){alert("Não foi possível localizar este período de férias. Atualize a lista e tente novamente.");return}
+ editingVac=v.id;
+ refreshVacationPeople();
+ const person=people.find(p=>String(p.id)===String(v.personId));
+ if(person&&!Array.from($("vPerson").options).some(o=>o.value===String(person.id))){
+  const option=document.createElement("option");option.value=person.id;option.textContent=person.name+" · "+person.role;$("vPerson").append(option);
+ }
+ $("vPerson").value=person?.id||v.personId||"";
+ $("vStart").value=v.start||"";
+ $("vEnd").value=v.end||"";
+ $("vStatus").value=v.status||"Planejada";
+ const cover=people.find(p=>String(p.id)===String(v.coverId)||normalizeRosterName(p.name)===normalizeRosterName(v.cover));
+ $("vCover").value=cover?.id||"";
+ $("vApprover").value=v.approver||"";
+ $("vNotes").value=v.notes||"";
+ $("vacForm").hidden=false;
+ const submit=$("vacForm").querySelector('button[type="submit"]');
+ if(submit)submit.textContent="Salvar alterações";
+ $("vacForm").scrollIntoView({behavior:"smooth",block:"center"});
+ $("vStart").focus({preventScroll:true});
+ if(window.self!==window.top){
+  requestAnimationFrame(()=>window.parent.postMessage({type:"team-frame-height",height:document.documentElement.scrollHeight},"*"));
+ }
+}
+$("vacRows").addEventListener("click",event=>{
+ const button=event.target.closest("button[data-edit-vac]");
+ if(!button)return;
+ event.preventDefault();
+ event.stopPropagation();
+ editVacation(button.getAttribute("data-edit-vac"));
+});
+$("addVacBtn").onclick=()=>{
+ editingVac=null;$("vacForm").reset();refreshVacationPeople();
+ $("vPerson").value=people.find(p=>p.active==="Ativo")?.id||"";
+ $("vacForm").hidden=false;
+ const submit=$("vacForm").querySelector('button[type="submit"]');if(submit)submit.textContent="Salvar período";
+ $("vacForm").scrollIntoView({behavior:"smooth",block:"center"});
+};
+$("cancelVac").onclick=()=>{
+ editingVac=null;$("vacForm").reset();$("vacForm").hidden=true;
+ const submit=$("vacForm").querySelector('button[type="submit"]');if(submit)submit.textContent="Salvar período";
+};
+$("vacForm").onsubmit=e=>{
+ e.preventDefault();
+ const personId=$("vPerson").value,start=$("vStart").value,end=$("vEnd").value;
+ if(!personId||!start||!end){alert("Selecione o colaborador e informe o início e o fim das férias.");return}
+ if(end<start){alert("A data final deve ser posterior à inicial.");return}
+ if(vacations.some(v=>String(v.id)!==String(editingVac)&&String(v.personId)===String(personId)&&v.status!=="Cancelada"&&v.start<=end&&v.end>=start)){
+  alert("Já existe um período de férias sobreposto para este colaborador.");return
+ }
+ const coverPerson=people.find(p=>String(p.id)===$("vCover").value);
+ const v={id:editingVac||"v"+Date.now(),personId,start,end,status:$("vStatus").value,coverId:coverPerson?.id||"",cover:coverPerson?.name||"",approver:$("vApprover").value.trim(),notes:$("vNotes").value.trim()};
+ if(editingVac)vacations=vacations.map(x=>String(x.id)===String(editingVac)?v:x);else vacations.push(v);
+ save();editingVac=null;$("vacForm").hidden=true;
+ const submit=$("vacForm").querySelector('button[type="submit"]');if(submit)submit.textContent="Salvar período";
+ renderVac();renderCalendar();
+ if(window.self!==window.top)requestAnimationFrame(()=>window.parent.postMessage({type:"team-frame-height",height:document.documentElement.scrollHeight},"*"));
+};
 let selectedVacationDate=new Date().toISOString().slice(0,10);
 const vacationPalette=["#0878C9"];
 function personColor(id){let n=0;for(let i=0;i<String(id||"").length;i++)n=(n*31+String(id).charCodeAt(i))>>>0;return vacationPalette[n%vacationPalette.length]}
