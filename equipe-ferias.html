@@ -353,7 +353,7 @@ $("vacForm").onsubmit=e=>{
  if(editingVac)vacations=vacations.map(x=>String(x.id)===String(editingVac)?v:x);else vacations.push(v);
  save();editingVac=null;$("vacForm").hidden=true;
  const submit=$("vacForm").querySelector('button[type="submit"]');if(submit)submit.textContent="Salvar período";
- renderVac();renderCalendar();
+ renderPeople();renderVac();renderCalendar();
  if(window.self!==window.top)requestAnimationFrame(()=>window.parent.postMessage({type:"team-frame-height",height:document.documentElement.scrollHeight},"*"));
 };
 let selectedVacationDate=dateKeyLocal(new Date());
