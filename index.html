@@ -659,8 +659,11 @@ function vacationsForDate(key){
  return teamVacations.filter(v=>v.start<=key&&v.end>=key&&!["Cancelada","Concluída"].includes(v.status)).map(v=>{
   const person=teamPeople.find(p=>String(p.id)===String(v.personId));
   const name=person?.name||v.personName||"";
-  const supervisor=supervisors.find(p=>normalizePersonName(p.name)===normalizePersonName(name));
-  return supervisor?{...v,supervisor,affectsAvailability:["Aprovada","Em férias"].includes(v.status)}:null;
+  const normalized=normalizePersonName(name);
+  const exact=supervisors.find(p=>normalizePersonName(p.name)===normalized);
+  const matches=supervisors.filter(p=>normalizePersonName(p.name).startsWith(normalized+" ")||normalized.startsWith(normalizePersonName(p.name)+" "));
+  const supervisor=exact||(matches.length===1?matches[0]:null);
+  return supervisor?{...v,supervisor,affectsAvailability:["Planejada","Aprovada","Em férias"].includes(v.status)}:null;
  }).filter(Boolean);
 }
 const holidays={"2026-12-25":"Natal","2027-01-01":"Confraternização Universal","2027-03-26":"Paixão de Cristo","2027-04-21":"Tiradentes","2027-05-01":"Dia do Trabalho","2027-09-07":"Independência do Brasil","2027-10-12":"Nossa Senhora Aparecida","2027-11-02":"Finados","2027-11-15":"Proclamação da República","2027-11-20":"Consciência Negra","2027-12-25":"Natal"};
@@ -781,7 +784,7 @@ function exportExcel(){
  const team=XLSX.utils.json_to_sheet(supervisors.map(p=>({"Supervisor":p.name,"Região":p.region})));XLSX.utils.book_append_sheet(wb,team,"Supervisores");
  const vacations=teamVacations.filter(v=>!["Cancelada","Concluída"].includes(v.status)).map(v=>{
   const person=teamPeople.find(p=>String(p.id)===String(v.personId))||{};
-  return {"Colaborador":person.name||v.personName||"","Cargo":person.role||"","Região":person.region||"","Início":v.start,"Fim":v.end,"Retorno":v.end?(()=>{const d=new Date(v.end+"T12:00:00");d.setDate(d.getDate()+1);return d.toLocaleDateString("pt-BR")})():"","Status":v.status,"Impacto na escala":["Aprovada","Em férias"].includes(v.status)?"Não previsto para trabalhar":"Aguardando aprovação","Quem vai render":v.cover||"","Aprovado por":v.approver||"","Observações":v.notes||""}
+  return {"Colaborador":person.name||v.personName||"","Cargo":person.role||"","Região":person.region||"","Início":v.start,"Fim":v.end,"Retorno":v.end?(()=>{const d=new Date(v.end+"T12:00:00");d.setDate(d.getDate()+1);return d.toLocaleDateString("pt-BR")})():"","Status":v.status,"Impacto na escala":["Planejada","Aprovada","Em férias"].includes(v.status)?"Não previsto para trabalhar":"Aguardando aprovação","Quem vai render":v.cover||"","Aprovado por":v.approver||"","Observações":v.notes||""}
  });
  const vacSheet=XLSX.utils.json_to_sheet(vacations.length?vacations:[{"Colaborador":"","Cargo":"","Região":"","Início":"","Fim":"","Retorno":"","Status":"","Impacto na escala":"","Quem vai render":"","Aprovado por":"","Observações":""}]);
  vacSheet["!cols"]=[{wch:34},{wch:18},{wch:14},{wch:14},{wch:14},{wch:14},{wch:22},{wch:30},{wch:34},{wch:22},{wch:40}];
