@@ -176,7 +176,7 @@ function mergeTeamRoster(...sources){
    merged[index]={
     ...current,...incoming,
     id:incoming.id||current.id,
-    name:current.name.length>=String(incoming.name).length?current.name:incoming.name,
+    name:current.name,
     role:incoming.role||current.role,
     region:incoming.region||current.region,
     balance:incoming.balance??current.balance,
