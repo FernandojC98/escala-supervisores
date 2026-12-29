@@ -553,6 +553,21 @@ h1,.date-title,.panel-head h2{color:#173A57}
  .validation-toolbar{padding:12px}
  .validation-table-wrap{padding:0 12px 14px}
 }
+/* Calendário de folgas: área principal ampliada e painel lateral preservado */
+.content{max-width:1720px;padding-left:28px;padding-right:28px}
+.workspace{grid-template-columns:minmax(0,1fr) 270px;gap:18px}
+.workspace>.panel{min-width:0}
+.workspace>.right-col{min-width:0}
+.calendar-wrap{padding:18px 20px 20px}
+.calendar{gap:9px}
+.weekday{font-size:11px;padding:10px 0 12px}
+.day{height:auto;min-height:132px;padding:9px 8px;overflow:visible}
+.event{height:auto;min-height:0;font-size:9px;line-height:1.25;padding:4px 6px;margin:2px 0;white-space:normal;overflow:visible;text-overflow:clip;border-radius:6px}
+.calendar-day-top{margin-bottom:4px}
+.day-holiday,.calendar-summary,.calendar-more,.calendar-no-data{display:none!important}
+@media(max-width:1250px){.content{padding-left:20px;padding-right:20px}.workspace{grid-template-columns:minmax(0,1fr) 250px;gap:13px}.calendar-wrap{padding:14px 12px 16px}.calendar{gap:6px}}
+@media(max-width:850px){.content{padding-left:14px;padding-right:14px}.workspace{display:flex;flex-direction:column;gap:14px}.workspace>.panel,.workspace>.right-col{width:100%}.right-col{display:flex!important;flex-direction:column!important}.day{min-height:125px}}
+@media(max-width:560px){.content{padding-left:10px;padding-right:10px}.calendar-wrap{padding:10px 8px 14px}.calendar{gap:5px}.day{min-height:80px;padding:5px 3px}.event{font-size:7px;padding:3px 2px;margin:2px 0}}
 </style>
 </head>
 <body>
@@ -584,8 +599,8 @@ h1,.date-title,.panel-head h2{color:#173A57}
    </section>
    <section class="workspace" id="calendarPage">
     <div class="panel">
-     <div class="panel-head calendar-panel-head"><div><h2>Calendário da equipe</h2><p>Consulte folgas, feriados e disponibilidade dos supervisores.</p></div><div class="calendar-toolbar"><div class="calendar-view-switch" role="group" aria-label="Visualização do calendário"><button type="button" class="active" data-cal-view="month">Mês</button><button type="button" data-cal-view="week">Semana</button><button type="button" data-cal-view="list">Lista</button></div><div class="calendar-controls"><button class="icon-btn" id="prev" aria-label="Período anterior">‹</button><div class="month-label" id="monthLabel"></div><button class="icon-btn" id="next" aria-label="Próximo período">›</button><button type="button" class="btn btn-light" id="todayBtn">Hoje</button></div></div><div class="calendar-filter"><select id="calendarPersonFilter" aria-label="Filtrar supervisor"><option value="">Todos os supervisores</option></select></div></div>
-     <div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#477c66"></i>Previsto</span><span><i class="dot" style="background:#b18443"></i>Programada / pendente</span><span><i class="dot" style="background:#477c66"></i>Confirmada</span><span><i class="dot" style="background:#a85d4b"></i>Divergência</span><span><i class="dot" style="background:#6f7784"></i>Feriado</span><span><i class="dot" style="background:#0878c9"></i>Férias</span></div></div>
+     <div class="panel-head calendar-panel-head"><div><h2>Calendário da equipe</h2><p>Veja apenas os supervisores que estão de folga em cada data.</p></div><div class="calendar-toolbar"><div class="calendar-view-switch" role="group" aria-label="Visualização do calendário"><button type="button" class="active" data-cal-view="month">Mês</button><button type="button" data-cal-view="week">Semana</button><button type="button" data-cal-view="list">Lista</button></div><div class="calendar-controls"><button class="icon-btn" id="prev" aria-label="Período anterior">‹</button><div class="month-label" id="monthLabel"></div><button class="icon-btn" id="next" aria-label="Próximo período">›</button><button type="button" class="btn btn-light" id="todayBtn">Hoje</button></div></div><div class="calendar-filter"><select id="calendarPersonFilter" aria-label="Filtrar supervisor"><option value="">Todos os supervisores</option></select></div></div>
+     <div class="calendar-wrap"><div class="calendar" id="calendar"></div><div class="legend"><span><i class="dot" style="background:#b18443"></i>Pendente</span><span><i class="dot" style="background:#477c66"></i>Confirmada</span><span><i class="dot" style="background:#a85d4b"></i>Divergência</span></div></div>
     </div>
     <div class="right-col">
      <section class="panel"><div class="panel-head"><div><h2>Detalhes do dia</h2><p>Folgas e observações</p></div></div><div class="detail-body"><div class="date-title" id="selectedTitle"></div><div class="date-sub" id="selectedSub"></div><div class="detail-list" id="dayList"></div><button class="btn btn-light" style="width:100%;justify-content:center;margin-top:12px" id="addSelected">＋ Adicionar folga nesta data</button></div></section>
@@ -735,7 +750,7 @@ function render(){
  const visibleSupervisors=supervisors.filter(p=>!personFilter||p.name===personFilter);
  const weekdays=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
  const renderDay=(d,compact=false)=>{
-  const k=dateKey(d),dayRecords=visibleRecords.filter(r=>r.date===k),dayVacations=vacationsForDate(k).filter(v=>!personFilter||v.supervisor.name===personFilter),offNames=new Set(dayRecords.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),hasSchedule=dayRecords.length>0,working=!holidays[k]?visibleSupervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name)):[];
+  const k=dateKey(d),dayRecords=visibleRecords.filter(r=>r.date===k);
   const cell=document.createElement("div");
   cell.className="day"+(d.getMonth()!==view.getMonth()?" outside":"")+(k===dateKey(selected)?" selected":"")+(k===dateKey(today)?" today":"");
   cell.setAttribute("role","button");cell.setAttribute("tabindex","0");cell.setAttribute("aria-label",d.toLocaleDateString("pt-BR"));
@@ -745,18 +760,14 @@ function render(){
   const n=document.createElement("div");n.className="date-num";n.textContent=d.getDate();top.append(n);
   if(k===dateKey(today)){const tag=document.createElement("span");tag.className="today-label";tag.textContent="HOJE";top.append(tag)}
   cell.append(top);
-  if(holidays[k]){const hol=document.createElement("div");hol.className="day-holiday";hol.textContent=holidays[k];cell.append(hol)}
-  if(hasSchedule||dayVacations.length){
-   if(hasSchedule){const off=document.createElement("div");off.className="calendar-summary off-summary";off.innerHTML='<b>'+dayRecords.length+'</b> '+(dayRecords.length===1?'folga':'folgas');cell.append(off)}
-   if(dayVacations.length){const vac=document.createElement("div");vac.className="calendar-summary work-summary";vac.innerHTML='<b>'+dayVacations.length+'</b> '+(dayVacations.length===1?'em férias':'em férias / programadas');cell.append(vac)}
-   if(!holidays[k]){const work=document.createElement("div");work.className="calendar-summary work-summary";work.innerHTML='<b>'+working.length+'</b> previstos para trabalhar';cell.append(work)}
-   if(compact&&dayRecords.length){const initials=document.createElement("div");initials.className="calendar-initials";initials.textContent=dayRecords.map(r=>r.name.split(/\\s+/).map(n=>n[0]).join("").slice(0,2).toUpperCase()).join(" · ");cell.append(initials)}
-   const limit=compact?7:2;
-   dayRecords.slice(0,limit).forEach(r=>{const ev=document.createElement("div");ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"confirmed");ev.textContent=r.name.split(" ")[0];cell.append(ev)});
-   dayVacations.slice(0,compact?3:1).forEach(v=>{const ev=document.createElement("div");ev.className="event vacation-event";ev.textContent="Férias · "+v.supervisor.name.split(" ")[0];ev.title=v.supervisor.name+" · "+v.status;cell.append(ev)});
-   const totalEvents=dayRecords.length+dayVacations.length,shownEvents=Math.min(dayRecords.length,limit)+Math.min(dayVacations.length,compact?3:1);
-   if(totalEvents>shownEvents){const more=document.createElement("div");more.className="calendar-more";more.textContent="+"+(totalEvents-shownEvents)+" outros";cell.append(more)}
-  }else if(!holidays[k]){const empty=document.createElement("div");empty.className="calendar-no-data";empty.textContent="Sem folgas ou férias";cell.append(empty)}
+  dayRecords.forEach(r=>{
+   const ev=document.createElement("div");
+   ev.className="event "+(r.status==="Pendente"?"pending":r.status==="Divergente"?"divergent":"confirmed");
+   const parts=String(r.name||"").trim().split(/\s+/).filter(Boolean);
+   ev.textContent=parts.slice(0,2).join(" ");
+   ev.title=String(r.name||"")+" · "+r.status;
+   cell.append(ev);
+  });
   return cell;
  };
  if(calendarMode==="month"){
@@ -772,8 +783,8 @@ function render(){
  }else{
   cal.className="calendar-list-view";
   const last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
-  for(let i=1;i<=last;i++){const d=new Date(view.getFullYear(),view.getMonth(),i),k=dateKey(d),has=visibleRecords.some(r=>r.date===k)||vacationsForDate(k).some(v=>!personFilter||v.supervisor.name===personFilter)||holidays[k];if(has)cal.append(renderDay(d,true))}
-  if(!cal.children.length)cal.innerHTML='<div class="calendar-list-empty">Nenhum registro ou feriado neste período.</div>';
+  for(let i=1;i<=last;i++){const d=new Date(view.getFullYear(),view.getMonth(),i),k=dateKey(d),has=visibleRecords.some(r=>r.date===k);if(has)cal.append(renderDay(d,true))}
+  if(!cal.children.length)cal.innerHTML='<div class="calendar-list-empty">Nenhuma folga registrada neste período.</div>';
  }
  document.querySelectorAll("[data-cal-view]").forEach(b=>b.classList.toggle("active",b.dataset.calView===calendarMode));
  renderSide();renderMetrics();
@@ -792,17 +803,17 @@ function renderMetrics(){
  document.querySelectorAll("#metrics .metric").forEach((card,i)=>{let note=card.querySelector("small");if(note&&i>0){const base=note.dataset.base||note.textContent;note.dataset.base=base;note.textContent=base+" · "+periodLabel;}});
 }
 function renderSide(){
- const k=dateKey(selected),personFilter=$("calendarPersonFilter")?.value||"",dayOff=records.filter(r=>r.date===k&&(!personFilter||r.name===personFilter)),dayVacations=vacationsForDate(k).filter(v=>!personFilter||v.supervisor.name===personFilter),offNames=new Set(dayOff.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),visibleSupervisors=supervisors.filter(p=>!personFilter||p.name===personFilter),isHoliday=!!holidays[k],working=isHoliday?[]:visibleSupervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name));
+ const k=dateKey(selected),personFilter=$("calendarPersonFilter")?.value||"";
+ const dayOff=records.filter(r=>r.date===k&&(!personFilter||r.name===personFilter));
  $("selectedTitle").textContent=selected.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
- $("selectedSub").textContent=isHoliday?'Feriado nacional · '+holidays[k]:'Resumo da escala prevista para esta data';
+ $("selectedSub").textContent="Supervisores com folga nesta data";
  const list=$("dayList");list.innerHTML="";
  const summary=document.createElement("div");summary.className="selected-day-summary";
- const vacationSection=dayVacations.length?'<div class="selected-group vacation-group"><div class="selected-group-head"><span>Férias na data</span><b>'+dayVacations.length+'</b></div>'+dayVacations.map(v=>'<div class="selected-person"><span>'+safe(v.supervisor.name)+'</span><small>'+safe(v.status)+(v.cover?' · Vai render: '+safe(v.cover):'')+'</small></div>').join("")+'</div>':'';
- summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada.</div>')+'</div>'+vacationSection+'<div class="selected-group work-group"><div class="selected-group-head"><span>Previstos para trabalhar</span><b>'+working.length+'</b></div>'+(isHoliday?'<div class="selected-empty">Feriado nacional. Consulte as orientações operacionais.</div>':working.map(p=>'<div class="selected-person"><span>'+safe(p.name)+'</span><small>'+safe(p.region)+'</small></div>').join("")||'<div class="selected-empty">Nenhum supervisor previsto para trabalhar.</div>')+'</div>';
+ summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada nesta data.</div>')+'</div>';
  list.append(summary);
  list.querySelectorAll("[data-edit]").forEach(b=>{b.hidden=!canEditCloud();b.onclick=()=>openModal(b.dataset.edit)});
- 
-}
+ }
+
 function openModal(id=null){
  editingId=id;const r=records.find(x=>x.id===id);
  $("modalTitle").textContent=r?"Editar folga":"Registrar folga";
