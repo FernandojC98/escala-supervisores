@@ -143,11 +143,11 @@ async function teamLoadCloud(){
  if(teamCloudChannel)teamCloud.removeChannel(teamCloudChannel);
  teamCloudChannel=teamCloud.channel("team-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
   if(payload.new?.state_key==="team"){
-   const state=payload.new.payload||{};teamHydrating=true;
-   if(Array.isArray(state.people))people=state.people;
-   if(Array.isArray(state.vacations))vacations=state.vacations;
+   const state=payload.new.payload||{},incomingPeople=Array.isArray(state.people)?state.people:people,incomingVacations=Array.isArray(state.vacations)?state.vacations:vacations;
+   if(JSON.stringify(people)===JSON.stringify(incomingPeople)&&JSON.stringify(vacations)===JSON.stringify(incomingVacations))return;
+   teamHydrating=true;people=incomingPeople;vacations=incomingVacations;
    localStorage.setItem("escala_staff_v3",JSON.stringify(people));localStorage.setItem("escala_vac_v3",JSON.stringify(vacations));
-   teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();
+   teamHydrating=false;renderPeople();renderVac();renderCalendar();refreshVacationPeople();teamApplyPermissions();
   }
  }).subscribe();
 }
@@ -157,7 +157,7 @@ function teamApplyPermissions(){
  document.querySelectorAll("#personForm input,#personForm select,#personForm button,#vacForm input,#vacForm select,#vacForm textarea,#vacForm button").forEach(el=>el.disabled=!editable);
  document.querySelectorAll(".edit").forEach(el=>{el.hidden=!editable});
 }
-window.addEventListener("message",event=>{if(event.data?.type==="scale-permission"){teamCloudRole=event.data.role;teamCloudReady=true;teamApplyPermissions()}});
+window.addEventListener("message",event=>{if(event.data?.type==="scale-permission")teamCloudRole=event.data.role});
 teamApplyPermissions();
 </script>
 <script>
