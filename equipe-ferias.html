@@ -250,12 +250,52 @@ let editingPerson=null,editingVac=null,viewDate=new Date(new Date().getFullYear(
 const save=()=>{localStorage.setItem(staffKey,JSON.stringify(people));localStorage.setItem(vacKey,JSON.stringify(vacations));if(teamCloudReady&&!teamHydrating&&teamCanEdit())teamCloud.from("shared_state").upsert({state_key:"team",payload:{people,vacations},updated_at:new Date().toISOString(),updated_by:null},{onConflict:"state_key"}).then(({error})=>{if(error){console.error(error);alert("Falha ao sincronizar equipe e férias: "+error.message)}})};
 const days=(a,b)=>Math.round((new Date(b+"T12:00:00")-new Date(a+"T12:00:00"))/86400000)+1;
 const returnDay=end=>{let d=new Date(end+"T12:00:00");d.setDate(d.getDate()+1);return d.toLocaleDateString("pt-BR")};
-function renderPeople(){const q=$("search").value.toLowerCase(),role=$("roleFilter").value,active=$("activeFilter").value,shown=people.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!role||p.role===role)&&(!active||p.active===active));$("teamKpis").innerHTML=[["COLABORADORES",people.length],["ATIVOS",people.filter(p=>p.active==="Ativo").length],["ATAs",people.filter(p=>p.role==="ATA").length],["OUTROS CARGOS",people.filter(p=>p.role!=="ATA"&&p.role!=="Supervisor").length]].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");$("peopleRows").innerHTML=shown.map(p=>'<tr><td><b>'+esc(p.name)+'</b></td><td><span class="role '+esc(p.role)+'">'+esc(p.role)+'</span></td><td>'+esc(p.region||"—")+'</td><td>'+Number(p.balance||0)+' dias</td><td>'+esc(p.active)+'</td><td><button class="edit" data-edit-person="'+p.id+'">Editar</button></td></tr>').join("")||'<tr><td colspan="6" class="empty">Nenhum colaborador encontrado.</td></tr>';$("peopleRows").querySelectorAll("[data-edit-person]").forEach(b=>b.onclick=()=>editPerson(b.dataset.editPerson))}
+function vacationDaysUsed(personId){return vacations.filter(v=>String(v.personId)===String(personId)&&v.status!=="Cancelada"&&v.start&&v.end).reduce((total,v)=>total+days(v.start,v.end),0)}
+function renderPeople(){
+ const q=$("search").value.toLowerCase(),role=$("roleFilter").value,active=$("activeFilter").value;
+ const shown=people.filter(p=>(!q||p.name.toLowerCase().includes(q))&&(!role||p.role===role)&&(!active||p.active===active));
+ $("teamKpis").innerHTML=[["COLABORADORES",people.length],["ATIVOS",people.filter(p=>p.active==="Ativo").length],["ATAs",people.filter(p=>p.role==="ATA").length],["OUTROS CARGOS",people.filter(p=>p.role!=="ATA"&&p.role!=="Supervisor").length]].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");
+ $("peopleRows").innerHTML=shown.map(p=>{
+  const allowance=Number(p.balance??30),used=vacationDaysUsed(p.id),remaining=allowance-used;
+  return '<tr><td><b>'+esc(p.name)+'</b></td><td><span class="role '+esc(p.role)+'">'+esc(p.role)+'</span></td><td>'+esc(p.region||"—")+'</td><td title="'+used+' dias programados de '+allowance+' dias">'+remaining+' dias</td><td>'+esc(p.active)+'</td><td><button class="edit" data-edit-person="'+esc(p.id)+'">Editar</button></td></tr>';
+ }).join("")||'<tr><td colspan="6" class="empty">Nenhum colaborador encontrado.</td></tr>';
+ $("peopleRows").querySelectorAll("[data-edit-person]").forEach(b=>b.onclick=()=>editPerson(b.dataset.editPerson));
+}
 function editPerson(id){editingPerson=id;const p=people.find(x=>x.id===id);$("pName").value=p?.name||"";$("pRole").value=p?.role||"ATA";$("pRegion").value=p?.region||"";$("pBalance").value=p?.balance??30;$("pActive").value=p?.active||"Ativo";$("personForm").hidden=false}
 $("addPersonBtn").onclick=()=>{editingPerson=null;$("personForm").reset();$("pBalance").value=30;$("personForm").hidden=false};
 $("cancelPerson").onclick=()=>$("personForm").hidden=true;
 $("personForm").onsubmit=e=>{e.preventDefault();const name=$("pName").value.trim(),old=people.find(p=>p.id===editingPerson);if(people.some(p=>p.name.toLowerCase()===name.toLowerCase()&&p!==old)){alert("Nome já cadastrado.");return}const p={id:old?.id||"p"+Date.now(),name,role:$("pRole").value,region:$("pRegion").value.trim(),balance:Number($("pBalance").value),active:$("pActive").value};if(old)people=people.map(x=>x===old?p:x);else people.push(p);save();$("personForm").hidden=true;renderPeople();refreshVacationPeople();renderVac();renderCalendar()};
-function renderVac(){const y=$("yearFilter"),old=y.value,years=[...new Set([new Date().getFullYear(),...vacations.map(v=>+v.start.slice(0,4))])].sort((a,b)=>b-a);y.innerHTML=years.map(n=>'<option>'+n+'</option>').join("");y.value=years.includes(+old)?old:String(years[0]);const list=vacations.filter(v=>v.start.startsWith(y.value)&&v.status!=="Cancelada");$("vacKpis").innerHTML=[["COLABORADORES",people.filter(p=>p.active==="Ativo").length],["PERÍODOS PROGRAMADOS",list.length],["DIAS PROGRAMADOS",list.reduce((n,v)=>n+days(v.start,v.end),0)],["AGUARDANDO APROVAÇÃO",list.filter(v=>["Planejada","Aguardando aprovação"].includes(v.status)).length]].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");const st=$("vacStatusFilter").value;const rows=list.filter(v=>!st||v.status===st).sort((a,b)=>a.start.localeCompare(b.start));$("vacRows").innerHTML=rows.map(v=>{const p=people.find(x=>x.id===v.personId)||{};return '<tr><td><b>'+esc(p.name||"Colaborador")+'</b></td><td>'+esc(p.role||"—")+'</td><td>'+v.start.split("-").reverse().join("/")+'</td><td>'+v.end.split("-").reverse().join("/")+'</td><td>'+returnDay(v.end)+'</td><td>'+days(v.start,v.end)+'</td><td>'+esc(v.status)+'</td><td>'+esc(v.cover||"—")+'</td><td><button type="button" class="edit" data-edit-vac="'+esc(v.id)+'">Editar</button></td></tr>'}).join("")||'<tr><td colspan="9" class="empty">Nenhuma programação para este ano.</td></tr>';}
+function daysWithinYear(start,end,year){
+ const first=year+"-01-01",last=year+"-12-31",from=start>first?start:first,to=end<last?end:last;
+ return from<=to?days(from,to):0;
+}
+function renderVac(){
+ const y=$("yearFilter"),old=y.value,yearSet=new Set([new Date().getFullYear()]);
+ vacations.forEach(v=>{
+  if(!v.start||!v.end)return;
+  const first=Number(v.start.slice(0,4)),last=Number(v.end.slice(0,4));
+  if(!Number.isFinite(first)||!Number.isFinite(last)||last<first)return;
+  for(let year=first;year<=last&&year-first<30;year++)yearSet.add(year);
+ });
+ const years=[...yearSet].sort((a,b)=>b-a);
+ y.innerHTML=years.map(n=>'<option value="'+n+'">'+n+'</option>').join("");
+ y.value=years.includes(Number(old))?old:String(years[0]);
+ const selectedYear=Number(y.value),yearStart=selectedYear+"-01-01",yearEnd=selectedYear+"-12-31";
+ const list=vacations.filter(v=>v.start&&v.end&&v.start<=yearEnd&&v.end>=yearStart);
+ const activeList=list.filter(v=>v.status!=="Cancelada");
+ $("vacKpis").innerHTML=[
+  ["COLABORADORES",people.filter(p=>p.active==="Ativo").length],
+  ["PERÍODOS PROGRAMADOS",activeList.length],
+  ["DIAS PROGRAMADOS",activeList.reduce((n,v)=>n+daysWithinYear(v.start,v.end,selectedYear),0)],
+  ["AGUARDANDO APROVAÇÃO",activeList.filter(v=>["Planejada","Aguardando aprovação"].includes(v.status)).length]
+ ].map(x=>'<div class="kpi"><span>'+x[0]+'</span><b>'+x[1]+'</b></div>').join("");
+ const st=$("vacStatusFilter").value;
+ const rows=list.filter(v=>!st||v.status===st).sort((a,b)=>a.start.localeCompare(b.start));
+ $("vacRows").innerHTML=rows.map(v=>{
+  const p=people.find(x=>String(x.id)===String(v.personId))||{};
+  return '<tr><td><b>'+esc(p.name||"Colaborador")+'</b></td><td>'+esc(p.role||"—")+'</td><td>'+v.start.split("-").reverse().join("/")+'</td><td>'+v.end.split("-").reverse().join("/")+'</td><td>'+returnDay(v.end)+'</td><td>'+days(v.start,v.end)+'</td><td>'+esc(v.status||"—")+'</td><td>'+esc(v.cover||"—")+'</td><td><button type="button" class="edit" data-edit-vac="'+esc(v.id)+'">Editar</button></td></tr>';
+ }).join("")||'<tr><td colspan="9" class="empty">Nenhuma programação neste ano.</td></tr>';
+}
 function editVacation(id){
  const v=vacations.find(x=>String(x.id)===String(id));
  if(!v){alert("Não foi possível localizar este período de férias. Atualize a lista e tente novamente.");return}
@@ -316,10 +356,19 @@ $("vacForm").onsubmit=e=>{
  renderVac();renderCalendar();
  if(window.self!==window.top)requestAnimationFrame(()=>window.parent.postMessage({type:"team-frame-height",height:document.documentElement.scrollHeight},"*"));
 };
-let selectedVacationDate=new Date().toISOString().slice(0,10);
+let selectedVacationDate=dateKeyLocal(new Date());
 const vacationPalette=["#0878C9"];
 function personColor(id){let n=0;for(let i=0;i<String(id||"").length;i++)n=(n*31+String(id).charCodeAt(i))>>>0;return vacationPalette[n%vacationPalette.length]}
-function renderSelectedVacations(){const date=selectedVacationDate,dt=new Date(date+"T12:00:00");$("selectedDateTitle").textContent=dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});const list=vacations.filter(v=>v.start<=date&&v.end>=date&&v.status!=="Cancelada");$("selectedDateSubtitle").textContent=list.length?list.length+" colaborador(es) de férias nesta data":"Nenhum período de férias cadastrado para esta data";$("selectedVacationList").innerHTML=list.length?list.map(v=>{const p=people.find(x=>x.id===v.personId)||{},color=personColor(v.personId);return '<div class="vacation-detail" style="--person-color:'+color+'"><div class="vacation-color"></div><div><div class="vacation-name">'+esc(p.name||"Colaborador")+' · '+esc(p.role||"")+'</div><div class="vacation-meta">'+v.start.split("-").reverse().join("/")+' a '+v.end.split("-").reverse().join("/")+' · '+days(v.start,v.end)+' dias'+(v.cover?' · Vai render: '+esc(v.cover):' · Sem substituto definido')+(v.notes?' · '+esc(v.notes):'')+'</div></div><span class="vacation-status">'+esc(v.status)+'</span></div>'}).join(""):'<div class="empty">Nenhum colaborador está de férias neste dia.</div>'}
+function renderSelectedVacations(){
+ const date=selectedVacationDate,dt=new Date(date+"T12:00:00"),personFilter=$("vacPersonFilter")?.value||"";
+ $("selectedDateTitle").textContent=dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});
+ const list=vacations.filter(v=>v.start<=date&&v.end>=date&&v.status!=="Cancelada"&&(!personFilter||String(v.personId)===String(personFilter)));
+ $("selectedDateSubtitle").textContent=list.length?list.length+" colaborador(es) de férias nesta data":"Nenhum período de férias cadastrado para esta data";
+ $("selectedVacationList").innerHTML=list.length?list.map(v=>{
+  const p=people.find(x=>String(x.id)===String(v.personId))||{},color=personColor(v.personId);
+  return '<div class="vacation-detail" style="--person-color:'+color+'"><div class="vacation-color"></div><div><div class="vacation-name">'+esc(p.name||"Colaborador")+' · '+esc(p.role||"")+'</div><div class="vacation-meta">'+v.start.split("-").reverse().join("/")+' a '+v.end.split("-").reverse().join("/")+' · '+days(v.start,v.end)+' dias'+(v.cover?' · Vai render: '+esc(v.cover):' · Sem substituto definido')+(v.notes?' · '+esc(v.notes):'')+'</div></div><span class="vacation-status">'+esc(v.status)+'</span></div>';
+ }).join(""):'<div class="empty">Nenhum colaborador está de férias neste dia.</div>';
+}
 let vacationCalendarMode="month";
 function renderCalendar(){
  const cal=$("calendar"),y=viewDate.getFullYear(),m=viewDate.getMonth(),first=new Date(y,m,1),offset=(first.getDay()+6)%7;
@@ -329,9 +378,9 @@ function renderCalendar(){
  cal.innerHTML="";
  const makeDay=(d)=>{
   const key=dateKeyLocal(d),cell=document.createElement("div"),events=visible.filter(v=>v.start<=key&&v.end>=key);
-  cell.className="day"+(d.getMonth()!==m?" out":"")+(key===new Date().toISOString().slice(0,10)?" today":"")+(key===selectedVacationDate?" selected":"");
+  cell.className="day"+(d.getMonth()!==m?" out":"")+(key===dateKeyLocal(new Date())?" today":"")+(key===selectedVacationDate?" selected":"");
   cell.innerHTML='<div class="daynum">'+d.getDate()+'</div>';
-  cell.onclick=()=>{selectedVacationDate=key;renderCalendar()};
+  cell.onclick=()=>{selectedVacationDate=key;viewDate=new Date(d.getFullYear(),d.getMonth(),1);renderCalendar()};
   events.forEach(v=>{const p=people.find(x=>x.id===v.personId)||{},el=document.createElement("div");el.className="event "+(v.status==="Aprovada"||v.status==="Em férias"?"approved":"pending");el.style.setProperty("--person-color",personColor(v.personId));el.title=(p.name||"Colaborador")+" · "+(v.cover||"Sem substituto");el.textContent=p.name||"Colaborador";cell.append(el)});
   if(events.length>2){const more=document.createElement("small");more.textContent="+"+(events.length-2)+" pessoas";cell.append(more)}
   return cell;
