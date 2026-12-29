@@ -477,6 +477,7 @@ body.auth-required .app{display:none}
    <button type="button" class="nav-item active" data-page="calendar" onclick="showPage('calendar')"><span class="nav-icon">▦</span>Calendário</button>
    <button type="button" class="nav-item" data-page="validation" onclick="showPage('validation')"><span class="nav-icon">✓</span>Validação de folgas</button>
    <button type="button" class="nav-item" data-page="team" onclick="showPage('team')"><span class="nav-icon">♧</span>Equipe técnica / Férias</button>
+   <button type="button" class="nav-item" id="adminNav" data-page="admin" onclick="showPage('admin')" hidden><span class="nav-icon">♙</span>Gerenciar acessos</button>
   </div>
   <div><div class="nav-label">Sistema</div>
    <button type="button" class="nav-item" data-page="data" onclick="showPage('data')"><span class="nav-icon">⇅</span>Importar / Exportar</button>
@@ -513,7 +514,11 @@ body.auth-required .app{display:none}
    <section class="panel page-extra" id="teamPage" style="display:none;margin-top:16px;overflow:hidden">
     <iframe id="teamFrame" title="Equipe técnica e férias" src="equipe-ferias.html"></iframe>
    </section>
-   <footer>Escala de Supervisores · Ferramenta interna de acompanhamento</footer>
+      <section class="panel page-extra" id="adminPage" style="display:none;margin-top:16px">
+    <div class="panel-head"><div><h2>Gerenciar acessos</h2><p>Aprove usuários e defina quem pode editar ou somente visualizar a escala.</p></div><button type="button" class="btn btn-light" id="refreshMembersBtn">Atualizar usuários</button></div>
+    <div class="validation-table-wrap"><table id="membersTable" style="width:100%;border-collapse:collapse;min-width:650px"><thead><tr><th>E-MAIL</th><th>ACESSO</th><th>PERFIL</th><th></th></tr></thead><tbody id="memberRows"><tr><td colspan="4">Carregando usuários...</td></tr></tbody></table></div>
+   </section>
+<footer>Escala de Supervisores · Ferramenta interna de acompanhamento</footer>
   </main>
  </div>
 </div>
@@ -543,6 +548,24 @@ function setCloudStatus(msg){const el=document.getElementById("cloudStatus");if(
 function authMessage(msg){const el=document.getElementById("authMessage");if(el)el.textContent=msg}
 function showAuthGate(message){document.body.classList.add("auth-required");document.getElementById("authGate").style.display="grid";authMessage(message||"Use sua conta autorizada. Novos cadastros aguardam liberação do administrador.");}
 function showMainApp(){document.body.classList.remove("auth-required");document.getElementById("authGate").style.display="none";document.querySelector(".app").style.display="";}
+async function refreshMembers(){
+ const body=document.getElementById("memberRows");if(!body)return;
+ if(cloudRole!=="admin"){body.innerHTML='<tr><td colspan="4">Acesso restrito aos administradores.</td></tr>';return}
+ body.innerHTML='<tr><td colspan="4">Carregando usuários...</td></tr>';
+ const {data,error}=await cloudClient.from("app_members").select("user_id,email,display_name,role,active,created_at").order("created_at",{ascending:true});
+ if(error){body.innerHTML='<tr><td colspan="4">Erro: '+safe(error.message)+'</td></tr>';return}
+ body.innerHTML=(data||[]).map(m=>'<tr><td>'+safe(m.email)+'</td><td><span class="table-status '+(m.active?'Confirmada':'Pendente')+'">'+(m.active?'Ativo':'Aguardando aprovação')+'</span></td><td><select data-member-role="'+safe(m.user_id)+'"><option value="viewer" '+(m.role==='viewer'?'selected':'')+'>Visualizador</option><option value="editor" '+(m.role==='editor'?'selected':'')+'>Editor</option><option value="admin" '+(m.role==='admin'?'selected':'')+'>Administrador</option></select></td><td><button type="button" class="btn btn-primary" data-member-save="'+safe(m.user_id)+'">Salvar</button></td></tr>').join("")||'<tr><td colspan="4">Nenhum usuário cadastrado.</td></tr>';
+ body.querySelectorAll("[data-member-save]").forEach(btn=>btn.onclick=async()=>{
+  const id=btn.dataset.memberSave,role=body.querySelector('[data-member-role="'+id+'"]').value;
+  const row=(data||[]).find(x=>x.user_id===id);
+  const active=row.active?confirm("Manter este usuário ativo? Cancelar desativa o acesso."):confirm("Ativar este usuário?");
+  const finalActive=row.active?active:true;
+  const {error:updateError}=await cloudClient.from("app_members").update({role,active:finalActive,updated_at:new Date().toISOString()}).eq("user_id",id);
+  if(updateError){toast("Não foi possível atualizar: "+updateError.message);return}
+  toast("Acesso atualizado.");refreshMembers();
+ });
+}
+document.getElementById("refreshMembersBtn").onclick=refreshMembers;
 async function loadSharedRow(key){const {data,error}=await cloudClient.from("shared_state").select("payload").eq("state_key",key).maybeSingle();if(error)throw error;return data?.payload??null}
 async function saveSharedRow(key,payload){
  if(!canEditCloud()||appHydrating)return;
@@ -552,7 +575,7 @@ async function saveSharedRow(key,payload){
 }
 function setEditPermission(){
  const editable=canEditCloud();
- ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});
+ ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const adminNav=document.getElementById("adminNav");if(adminNav)adminNav.hidden=cloudRole!=="admin";const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
  document.querySelectorAll("#eventForm input,#eventForm select,#eventForm textarea,#eventForm button").forEach(el=>el.disabled=!editable);
  const frame=document.getElementById("teamFrame");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"scale-permission",role:cloudRole},"*");
 }
@@ -706,7 +729,7 @@ function renderSide(){
  const summary=document.createElement("div");summary.className="selected-day-summary";
  summary.innerHTML='<div class="selected-group off-group"><div class="selected-group-head"><span>Folgas programadas</span><b>'+dayOff.length+'</b></div>'+(dayOff.length?dayOff.map(r=>'<div class="selected-person"><span>'+safe(r.name)+'</span><small>'+safe(r.region)+' · '+safe(r.status)+'</small><button class="edit-link" data-edit="'+safe(r.id)+'">Editar</button></div>').join(""):'<div class="selected-empty">Nenhuma folga registrada.</div>')+'</div><div class="selected-group work-group"><div class="selected-group-head"><span>Previstos para trabalhar</span><b>'+working.length+'</b></div>'+(isHoliday?'<div class="selected-empty">Feriado nacional. Consulte as orientações operacionais.</div>':working.map(p=>'<div class="selected-person"><span>'+safe(p.name)+'</span><small>'+safe(p.region)+'</small></div>').join("")||'<div class="selected-empty">Nenhum supervisor previsto para trabalhar.</div>')+'</div>';
  list.append(summary);
- list.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(b.dataset.edit));
+ list.querySelectorAll("[data-edit]").forEach(b=>{b.hidden=!canEditCloud();b.onclick=()=>openModal(b.dataset.edit)});
  
 }
 function openModal(id=null){
@@ -814,12 +837,13 @@ function renderValidation(){
  $("validationSummary").innerHTML='<div class="validation-kpi pending"><span>Pendentes</span><strong>'+count.Pendente+'</strong></div><div class="validation-kpi confirmed"><span>Confirmadas</span><strong>'+count.Confirmada+'</strong></div><div class="validation-kpi divergent"><span>Divergências</span><strong>'+count.Divergente+'</strong></div>';
  const list=records.filter(r=>(filter==="Todas"||r.status===filter)&&(!query||(r.name+" "+r.region).toLowerCase().includes(query))&&(filter!=="Pendente"||r.date<todayKey)).sort((a,b)=>a.date.localeCompare(b.date)||a.name.localeCompare(b.name));
  body.innerHTML=list.map(r=>'<tr class="validation-card-row"><td><input type="checkbox" class="row-select" data-select="'+safe(r.id)+'" '+(r.status!=="Pendente"?'disabled':'')+'></td><td class="date-cell">'+safe(r.date.split("-").reverse().join("/"))+'</td><td class="supervisor-cell">'+safe(r.name)+'</td><td class="region-cell">'+safe(r.region)+'</td><td>'+(r.realDate?safe(r.realDate.split("-").reverse().join("/")):'<span class="not-informed">Ainda não registrada</span>')+'</td><td><span class="table-status '+safe(r.status)+'">'+safe(r.status)+'</span></td><td class="validation-actions">'+(r.status!=="Confirmada"?'<button class="quick-confirm" data-confirm="'+safe(r.id)+'">Confirmar</button>':'<span class="confirmed-label">Conferida</span>')+'<button class="quick-diverge" data-diverge="'+safe(r.id)+'">Divergência</button><button class="edit-link" data-valedit="'+safe(r.id)+'">Detalhes</button></td></tr>').join("")||'<tr><td colspan="7" class="validation-empty">Nenhuma folga encontrada com esse filtro.</td></tr>';
- body.querySelectorAll("[data-valedit]").forEach(b=>b.onclick=()=>openModal(b.dataset.valedit));
+ if(!canEditCloud())body.querySelectorAll("[data-confirm],[data-diverge],[data-valedit],.row-select").forEach(el=>el.hidden=true);
+  body.querySelectorAll("[data-valedit]").forEach(b=>b.onclick=()=>openModal(b.dataset.valedit));
  body.querySelectorAll("[data-confirm]").forEach(b=>b.onclick=()=>{const r=records.find(x=>String(x.id)===b.dataset.confirm);if(!r)return;r.status="Confirmada";r.realDate=dateKey(new Date());persist();renderValidation();render();toast("Folga conferida.");});
  body.querySelectorAll("[data-diverge]").forEach(b=>b.onclick=()=>{const r=records.find(x=>String(x.id)===b.dataset.diverge);if(!r)return;const reason=prompt("Informe o motivo da divergência:");if(!reason||!reason.trim())return;r.status="Divergente";r.notes=reason.trim();r.realDate=dateKey(new Date());persist();renderValidation();render();toast("Divergência registrada.");});
 }
 let bulkSnapshot=null;$("bulkConfirmBtn")?.addEventListener("click",()=>{const ids=[...document.querySelectorAll(".row-select:checked")].map(x=>x.dataset.select);if(!ids.length){toast("Selecione folgas pendentes.");return}bulkSnapshot=records.filter(r=>ids.includes(String(r.id))).map(r=>({...r}));const stamp=dateKey(new Date());records=records.map(r=>ids.includes(String(r.id))?{...r,status:"Confirmada",realDate:stamp}:r);persist();$("undoBulkBtn").hidden=false;renderValidation();render();toast(ids.length+" folgas conferidas.");});$("undoBulkBtn")?.addEventListener("click",()=>{if(!bulkSnapshot)return;const m=new Map(bulkSnapshot.map(r=>[String(r.id),r]));records=records.map(r=>m.get(String(r.id))||r);bulkSnapshot=null;persist();$("undoBulkBtn").hidden=true;renderValidation();render();toast("Confirmações desfeitas.");});$("selectAllPending")?.addEventListener("change",e=>document.querySelectorAll(".row-select:not(:disabled)").forEach(x=>x.checked=e.target.checked));
-window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],team:["teamPage"],data:["dataPage"]};["metrics","calendarPage","dataPage","validationPage","teamPage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");$("newBtn").style.display=page==="calendar"?"":"none";$("pageHeading").style.display=page==="calendar"?"":"none";document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation"){$("validationFilter").value="Pendente";renderValidation();}}
+window.showPage=function(page){const map={calendar:["metrics","calendarPage"],validation:["validationPage"],team:["teamPage"],data:["dataPage"],admin:["adminPage"]};["metrics","calendarPage","dataPage","validationPage","teamPage","adminPage"].forEach(id=>$(id).style.display="none");(map[page]||map.calendar).forEach(id=>$(id).style.display="");$("newBtn").style.display=page==="calendar"?"":"none";$("pageHeading").style.display=page==="calendar"?"":"none";document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===page));if(page==="validation"){$("validationFilter").value="Pendente";renderValidation();}if(page==="admin")refreshMembers();}
 document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));$("validationFilter").onchange=renderValidation;$("validationSearch").oninput=renderValidation;$("validationRefresh").onclick=renderValidation;
 
 render();
