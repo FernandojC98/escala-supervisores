@@ -100,7 +100,36 @@ td{border-color:#eee9df}
 .vacation-list .day{height:auto;min-height:0;display:grid;grid-template-columns:45px 1fr;gap:8px;align-items:center}
 .vacation-list .event{height:auto;min-height:0;padding:5px 8px;font-size:10px;line-height:1.3;color:#fff;background:var(--person-color);border-radius:7px}
 @media(max-width:650px){.vacation-calendar-head{grid-template-columns:1fr}.vac-calendar-tools{align-items:stretch}.vac-calendar-filter{justify-content:stretch}.vac-calendar-filter select{width:100%;min-width:0}.vacation-week .day{min-height:120px}.vacation-list .day{grid-template-columns:35px 1fr}}
-.calendar .event.approved{background:#dcebe1!important;color:#245b3d!important;border-left:3px solid #477c66}.calendar .event.pending{background:#f2dfb8!important;color:#69480f!important;border-left:3px solid #b18443}.calendar .calendar-more{font-size:10px;font-weight:900;background:#e8efeb;color:#344e44;border-radius:6px;padding:4px}.calendar .day{cursor:pointer}.vacation-detail{min-height:58px}.btn,.tab,button.edit{min-height:44px}@media(max-width:650px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{gap:8px}.filters input,.filters select{min-height:44px}.vac-calendar-tools .calendar-view-switch button{min-height:44px}}</style></head><body>
+.calendar .event.approved{background:#dcebe1!important;color:#245b3d!important;border-left:3px solid #477c66}.calendar .event.pending{background:#f2dfb8!important;color:#69480f!important;border-left:3px solid #b18443}.calendar .calendar-more{font-size:10px;font-weight:900;background:#e8efeb;color:#344e44;border-radius:6px;padding:4px}.calendar .day{cursor:pointer}.vacation-detail{min-height:58px}.btn,.tab,button.edit{min-height:44px}@media(max-width:650px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.filters{gap:8px}.filters input,.filters select{min-height:44px}.vac-calendar-tools .calendar-view-switch button{min-height:44px}}
+/* Paleta Omnilink padronizada em todas as áreas */
+:root{--navy:#0B3558;--blue:#0878C9;--bg:#F3F8FC;--line:#DCE8F1;--muted:#6C8295;--green:#0878C9;--amber:#1669A3;--purple:#145D91}
+body{background:#F3F8FC!important;color:#17324A!important}
+header{background:linear-gradient(115deg,#082F50,#0E4B78)!important;color:#fff!important}
+header a{background:#155B8D!important;border-color:#2A76A9!important;color:#fff!important}
+h1{font-family:Inter,system-ui,Arial,sans-serif!important;color:#173A57!important}
+.sub{color:#6C8295!important}
+.tabs{background:transparent}
+.tab{background:#EAF4FB!important;color:#155B88!important}
+.tab.active{background:#0878C9!important;color:#fff!important}
+.kpi,.panel{background:#fff!important;border-color:#DCE8F1!important;box-shadow:0 8px 24px rgba(11,53,88,.06)!important}
+.kpi span,.field label{color:#6C8295!important}
+.kpi b{color:#173A57!important}
+.btn.primary,.primary{background:#0878C9!important;color:#fff!important}
+.btn.light,.light{background:#EAF4FB!important;color:#155B88!important}
+input,select{border-color:#D2E3EF!important;color:#173A57!important}
+.role,.role.Supervisor,.role.Coordenador,.role.Gerente,.role.Analista,.role.PSO,.role.SPOT{background:#E8F3FC!important;color:#145D91!important}
+.edit{background:#E8F3FC!important;color:#075F9B!important}
+.calendar-controls button{background:#EAF4FB!important;color:#155B88!important}
+.day.today{border-color:#0878C9!important;background:#F2F8FD!important}
+.day.selected{border-color:#0878C9!important;background:#F2F8FD!important;box-shadow:0 0 0 2px #0878C91A!important}
+.event,.event.approved,.event.pending{background:#E3F1FA!important;color:#125D91!important;border-left:3px solid #0878C9!important}
+.event{--person-color:#0878C9!important}
+.selected-vacations,.vacation-detail{border-color:#DCE8F1!important}
+.vacation-color{background:#0878C9!important}
+.vacation-status{background:#E8F3FC!important;color:#145D91!important}
+.note{color:#6C8295!important}
+
+</style></head><body>
 <header><div class="brand">ESCALA <small>Gestão de equipe e férias</small></div><a href="index.html">← Voltar ao calendário de folgas</a></header>
 <main><h1>Equipe e férias</h1><p class="sub">Cadastro geral dos colaboradores e programação contínua de férias.</p>
 <nav class="tabs"><button class="tab active" data-tab="team">Equipe</button><button class="tab" data-tab="vac">Férias</button><button class="tab" data-tab="cal">Calendário</button></nav>
@@ -187,7 +216,7 @@ $("addVacBtn").onclick=()=>{editingVac=null;$("vacForm").reset();$("vPerson").va
 $("cancelVac").onclick=()=>$("vacForm").hidden=true;
 $("vacForm").onsubmit=e=>{e.preventDefault();const personId=$("vPerson").value,start=$("vStart").value,end=$("vEnd").value;if(end<start){alert("A data final deve ser posterior à inicial.");return}if(vacations.some(v=>v.id!==editingVac&&v.personId===personId&&v.status!=="Cancelada"&&v.start<=end&&v.end>=start)){alert("Já existe um período de férias sobreposto para este colaborador.");return}const v={id:editingVac||"v"+Date.now(),personId,start,end,status:$("vStatus").value,coverId:$("vCover").value,cover:people.find(p=>p.id===$("vCover").value)?.name||"",approver:$("vApprover").value.trim(),notes:$("vNotes").value.trim()};if(editingVac)vacations=vacations.map(x=>x.id===editingVac?v:x);else vacations.push(v);save();$("vacForm").hidden=true;renderVac();renderCalendar()};
 let selectedVacationDate=new Date().toISOString().slice(0,10);
-const vacationPalette=["#3478C8","#D97742","#299B78","#8B68C7","#C34F76","#A88925","#328D9C","#6D7FCE","#B45D37","#4C956C","#A35D9A","#637381"];
+const vacationPalette=["#0878C9"];
 function personColor(id){let n=0;for(let i=0;i<String(id||"").length;i++)n=(n*31+String(id).charCodeAt(i))>>>0;return vacationPalette[n%vacationPalette.length]}
 function renderSelectedVacations(){const date=selectedVacationDate,dt=new Date(date+"T12:00:00");$("selectedDateTitle").textContent=dt.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long",year:"numeric"});const list=vacations.filter(v=>v.start<=date&&v.end>=date&&v.status!=="Cancelada");$("selectedDateSubtitle").textContent=list.length?list.length+" colaborador(es) de férias nesta data":"Nenhum período de férias cadastrado para esta data";$("selectedVacationList").innerHTML=list.length?list.map(v=>{const p=people.find(x=>x.id===v.personId)||{},color=personColor(v.personId);return '<div class="vacation-detail" style="--person-color:'+color+'"><div class="vacation-color"></div><div><div class="vacation-name">'+esc(p.name||"Colaborador")+' · '+esc(p.role||"")+'</div><div class="vacation-meta">'+v.start.split("-").reverse().join("/")+' a '+v.end.split("-").reverse().join("/")+' · '+days(v.start,v.end)+' dias'+(v.cover?' · Vai render: '+esc(v.cover):' · Sem substituto definido')+(v.notes?' · '+esc(v.notes):'')+'</div></div><span class="vacation-status">'+esc(v.status)+'</span></div>'}).join(""):'<div class="empty">Nenhum colaborador está de férias neste dia.</div>'}
 let vacationCalendarMode="month";
