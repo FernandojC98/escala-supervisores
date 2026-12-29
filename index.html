@@ -682,9 +682,10 @@ function render(){
  const cal=$("calendar");cal.innerHTML="";
  const personFilter=$("calendarPersonFilter")?.value||"";
  const visibleRecords=records.filter(r=>!personFilter||r.name===personFilter);
+ const visibleSupervisors=supervisors.filter(p=>!personFilter||p.name===personFilter);
  const weekdays=["Seg","Ter","Qua","Qui","Sex","Sáb","Dom"];
  const renderDay=(d,compact=false)=>{
-  const k=dateKey(d),dayRecords=visibleRecords.filter(r=>r.date===k),dayVacations=vacationsForDate(k),offNames=new Set(dayRecords.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),hasSchedule=dayRecords.length>0,working=!holidays[k]?supervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name)):[];
+  const k=dateKey(d),dayRecords=visibleRecords.filter(r=>r.date===k),dayVacations=vacationsForDate(k).filter(v=>!personFilter||v.supervisor.name===personFilter),offNames=new Set(dayRecords.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),hasSchedule=dayRecords.length>0,working=!holidays[k]?visibleSupervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name)):[];
   const cell=document.createElement("div");
   cell.className="day"+(d.getMonth()!==view.getMonth()?" outside":"")+(k===dateKey(selected)?" selected":"")+(k===dateKey(today)?" today":"");
   cell.setAttribute("role","button");cell.setAttribute("tabindex","0");cell.setAttribute("aria-label",d.toLocaleDateString("pt-BR"));
@@ -721,7 +722,7 @@ function render(){
  }else{
   cal.className="calendar-list-view";
   const last=new Date(view.getFullYear(),view.getMonth()+1,0).getDate();
-  for(let i=1;i<=last;i++){const d=new Date(view.getFullYear(),view.getMonth(),i),k=dateKey(d),has=visibleRecords.some(r=>r.date===k)||holidays[k];if(has)cal.append(renderDay(d,true))}
+  for(let i=1;i<=last;i++){const d=new Date(view.getFullYear(),view.getMonth(),i),k=dateKey(d),has=visibleRecords.some(r=>r.date===k)||vacationsForDate(k).some(v=>!personFilter||v.supervisor.name===personFilter)||holidays[k];if(has)cal.append(renderDay(d,true))}
   if(!cal.children.length)cal.innerHTML='<div class="calendar-list-empty">Nenhum registro ou feriado neste período.</div>';
  }
  document.querySelectorAll("[data-cal-view]").forEach(b=>b.classList.toggle("active",b.dataset.calView===calendarMode));
@@ -741,7 +742,7 @@ function renderMetrics(){
  document.querySelectorAll("#metrics .metric").forEach((card,i)=>{let note=card.querySelector("small");if(note&&i>0){const base=note.dataset.base||note.textContent;note.dataset.base=base;note.textContent=base+" · "+periodLabel;}});
 }
 function renderSide(){
- const k=dateKey(selected),dayOff=records.filter(r=>r.date===k),dayVacations=vacationsForDate(k),offNames=new Set(dayOff.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),isHoliday=!!holidays[k],working=isHoliday?[]:supervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name));
+ const k=dateKey(selected),personFilter=$("calendarPersonFilter")?.value||"",dayOff=records.filter(r=>r.date===k&&(!personFilter||r.name===personFilter)),dayVacations=vacationsForDate(k).filter(v=>!personFilter||v.supervisor.name===personFilter),offNames=new Set(dayOff.map(r=>r.name)),vacationNames=new Set(dayVacations.filter(v=>v.affectsAvailability).map(v=>v.supervisor.name)),visibleSupervisors=supervisors.filter(p=>!personFilter||p.name===personFilter),isHoliday=!!holidays[k],working=isHoliday?[]:visibleSupervisors.filter(p=>!offNames.has(p.name)&&!vacationNames.has(p.name));
  $("selectedTitle").textContent=selected.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
  $("selectedSub").textContent=isHoliday?'Feriado nacional · '+holidays[k]:'Resumo da escala prevista para esta data';
  const list=$("dayList");list.innerHTML="";
