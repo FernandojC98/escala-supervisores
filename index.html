@@ -465,10 +465,10 @@ h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.
 #authMessage{min-height:38px;margin:12px 0 0;color:#9b4b2e;font-size:12px}
 .cloud-status{font-size:11px;color:#567187;background:#eaf3fb;padding:6px 9px;border-radius:20px;font-weight:700}
 #logoutBtn{background:#e8f3fc;color:#145b91;border-radius:8px;padding:7px 10px;font-size:11px;font-weight:800}
-body.auth-required .app{display:none}
+
 </style>
 </head>
-<body class="auth-required">
+<body>
 <div id="mobileSidebarBackdrop" aria-hidden="true"></div>
 <div class="app">
  <aside class="sidebar">
@@ -485,7 +485,7 @@ body.auth-required .app{display:none}
   <div class="side-bottom">Escala de Supervisores<br>Planejamento e acompanhamento 5x2</div>
  </aside>
  <div class="main">
-  <div class="topbar"><button type="button" id="mobileSidebarToggle" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Gestão operacional&nbsp; / &nbsp;<b>Escala de supervisores</b></div><div class="user"><div class="avatar" id="userAvatar">ES</div><span id="userLabel">Acesso compartilhado</span><button type="button" id="logoutBtn">Sair</button></div></div>
+  <div class="topbar"><button type="button" id="mobileSidebarToggle" aria-label="Abrir menu" aria-expanded="false">☰</button><div class="breadcrumb">Gestão operacional&nbsp; / &nbsp;<b>Escala de supervisores</b></div><div class="user"><div class="avatar" id="userAvatar">ES</div><span id="userLabel">Acesso público</span></div></div>
   <main class="content">
    <div class="heading" id="pageHeading"><div><div class="eyebrow">Painel de controle</div><h1>Escala de supervisores</h1><p class="subtitle">Acompanhe as folgas programadas e a validação semanal da equipe.</p></div><button class="btn btn-primary" id="newBtn">＋ Registrar folga</button></div>
    <section class="metrics" id="metrics">
@@ -535,19 +535,16 @@ body.auth-required .app{display:none}
  </form>
 </dialog>
 <div class="toast" id="toast"></div>
-<section id="authGate"><div class="auth-card"><h1>Escala de Supervisores</h1><p>Acesse com seu e-mail para consultar e atualizar a escala compartilhada.</p><form id="authForm"><label for="authEmail">E-mail</label><input id="authEmail" type="email" autocomplete="username" required><label for="authPassword">Senha</label><input id="authPassword" type="password" autocomplete="current-password" minlength="8" required><div class="auth-actions"><button type="submit" id="authLogin">Entrar</button><button type="button" id="authSignup">Criar acesso</button></div><button type="button" id="authSignOut" style="width:100%;margin-top:8px;background:#eef3f7;color:#31506a">Sair / trocar conta</button></form><div id="authMessage">Use sua conta autorizada. Novos cadastros aguardam liberação do administrador.</div></div></section>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script>
 const SUPABASE_URL="https://onuoyfkkondqcskyikcy.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY="sb_publishable_iGdFx4EbrUpTzbNGU3MaHg__IVlcja-";
-const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
 let cloudReady=false,cloudUser=null,cloudRole=null,appMember=null,appHydrating=false,cloudChannel=null;
-const canEditCloud=()=>cloudReady&&["admin","editor"].includes(cloudRole);
+const canEditCloud=()=>cloudReady;
 function setCloudStatus(msg){const el=document.getElementById("cloudStatus");if(el)el.textContent=msg}
-function authMessage(msg){const el=document.getElementById("authMessage");if(el)el.textContent=msg}
-function showAuthGate(message){document.body.classList.add("auth-required");document.getElementById("authGate").style.display="grid";authMessage(message||"Use sua conta autorizada. Novos cadastros aguardam liberação do administrador.");}
-function showMainApp(){document.body.classList.remove("auth-required");document.getElementById("authGate").style.display="none";document.querySelector(".app").style.display="";}
+function showMainApp(){document.querySelector(".app").style.display="";}
 async function refreshMembers(){
  const body=document.getElementById("memberRows");if(!body)return;
  if(cloudRole!=="admin"){body.innerHTML='<tr><td colspan="4">Acesso restrito aos administradores.</td></tr>';return}
@@ -567,13 +564,13 @@ document.getElementById("refreshMembersBtn").onclick=refreshMembers;
 async function loadSharedRow(key){const {data,error}=await cloudClient.from("shared_state").select("payload").eq("state_key",key).maybeSingle();if(error)throw error;return data?.payload??null}
 async function saveSharedRow(key,payload){
  if(!canEditCloud()||appHydrating)return;
- const {error}=await cloudClient.from("shared_state").upsert({state_key:key,payload,updated_at:new Date().toISOString(),updated_by:cloudUser.id},{onConflict:"state_key"});
+ const {error}=await cloudClient.from("shared_state").upsert({state_key:key,payload,updated_at:new Date().toISOString(),updated_by:null},{onConflict:"state_key"});
  if(error){console.error(error);toast("Falha ao sincronizar. "+error.message);setCloudStatus("Erro de sincronização");return false}
  setCloudStatus("Sincronizado");return true;
 }
 function setEditPermission(){
  const editable=canEditCloud();
- ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const adminNav=document.getElementById("adminNav");if(adminNav)adminNav.hidden=cloudRole!=="admin";const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
+ ["newBtn","addSelected","bulkConfirmBtn","importExcelBtn","migrateCloudBtn"].forEach(id=>{const el=document.getElementById(id);if(el)el.hidden=!editable});const adminNav=document.getElementById("adminNav");if(adminNav)adminNav.hidden=true;const allPending=document.getElementById("selectAllPending");if(allPending)allPending.hidden=!editable;
  document.querySelectorAll("#eventForm input,#eventForm select,#eventForm textarea,#eventForm button").forEach(el=>el.disabled=!editable);
  const frame=document.getElementById("teamFrame");if(frame?.contentWindow)frame.contentWindow.postMessage({type:"scale-permission",role:cloudRole},"*");
 }
@@ -588,44 +585,16 @@ async function hydrateCloud(){
   const frame=document.getElementById("teamFrame");if(frame)frame.contentWindow?.location.reload();
   if(cloudChannel)cloudClient.removeChannel(cloudChannel);
   cloudChannel=cloudClient.channel("scale-shared-state").on("postgres_changes",{event:"*",schema:"public",table:"shared_state"},payload=>{
-   if(payload.new?.state_key==="schedule"&&payload.new.updated_by!==cloudUser.id){
+   if(payload.new?.state_key==="schedule"){
     appHydrating=true;const state=payload.new.payload||{};records=Array.isArray(state.records)?state.records:[];Object.assign(holidays,state.holidays||{});
     localStorage.setItem("supervisor_schedule_pro_v1",JSON.stringify(records));localStorage.setItem("supervisor_schedule_holidays_v1",JSON.stringify(holidays));
     appHydrating=false;render();if(typeof renderValidation==="function")renderValidation();setCloudStatus("Atualizado por outro usuário");
    }
   }).subscribe();
- }catch(error){console.error(error);appHydrating=false;showAuthGate("Não foi possível carregar os dados compartilhados: "+error.message);setCloudStatus("Falha ao carregar")}
+ }catch(error){console.error(error);appHydrating=false;setCloudStatus("Falha ao carregar os dados públicos: "+error.message)}
 }
-async function activateSession(session){
- if(!session){cloudReady=false;cloudUser=null;cloudRole=null;showAuthGate();return}
- cloudUser=session.user;
- let {data:member,error}=await cloudClient.from("app_members").select("user_id,email,display_name,role,active").eq("user_id",session.user.id).maybeSingle();
- if(error||!member){showAuthGate("Sua conta foi criada, mas ainda não foi liberada pelo administrador.");return}
- if(!member.active){showAuthGate("Acesso aguardando aprovação do administrador. Entre em contato com o responsável pela escala.");return}
- appMember=member;cloudRole=member.role;
- document.getElementById("userLabel").textContent=member.display_name||member.email;
- document.getElementById("userAvatar").textContent=(member.display_name||member.email||"ES").split(/\s+/).map(x=>x[0]).slice(0,2).join("").toUpperCase();
- await hydrateCloud();
-}
-document.getElementById("authForm").addEventListener("submit",async e=>{
- e.preventDefault();const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
- const {data,error}=await cloudClient.auth.signInWithPassword({email,password});
- if(error){authMessage(error.message);return}
- await activateSession(data.session);
-});
-document.getElementById("authSignOut").addEventListener("click",async()=>{await cloudClient.auth.signOut();location.reload()});
-document.getElementById("authSignup").addEventListener("click",async()=>{
- const email=document.getElementById("authEmail").value.trim(),password=document.getElementById("authPassword").value;
- if(!email||password.length<8){authMessage("Informe um e-mail e uma senha com pelo menos 8 caracteres.");return}
- const {data,error}=await cloudClient.auth.signUp({email,password});
- if(error){authMessage(error.message);return}
- if(data.session)await activateSession(data.session);else authMessage("Cadastro recebido. Confirme o e-mail enviado e aguarde a liberação do administrador.");
-});
-document.getElementById("logoutBtn").addEventListener("click",async()=>{await cloudClient.auth.signOut();location.reload()});
-cloudClient.auth.onAuthStateChange((_event,session)=>{if(session&&!cloudReady)setTimeout(()=>activateSession(session),0);if(!session&&cloudReady)location.reload()});
-cloudClient.auth.getSession().then(({data})=>activateSession(data.session));
 document.getElementById("migrateCloudBtn").addEventListener("click",async()=>{
- if(!canEditCloud()){toast("Somente administradores e editores podem migrar dados.");return}
+ 
  const localRecords=(()=>{try{return JSON.parse(localStorage.getItem("supervisor_schedule_pro_v1")||"[]")}catch{return []}})();
  const localHolidays=(()=>{try{return JSON.parse(localStorage.getItem("supervisor_schedule_holidays_v1")||"{}")}catch{return {}}})();
  const localPeople=(()=>{try{return JSON.parse(localStorage.getItem("escala_staff_v3")||"null")}catch{return null}})();
@@ -633,11 +602,15 @@ document.getElementById("migrateCloudBtn").addEventListener("click",async()=>{
  if(!localRecords.length&&!localVacations.length&&(!localPeople||!localPeople.length)){toast("Nenhum dado local foi encontrado. Faça esta migração no dispositivo antigo ou importe um backup.");return}
  const [remoteSchedule,remoteTeam]=await Promise.all([loadSharedRow("schedule"),loadSharedRow("team")]);
  const hasRemote=!!(remoteSchedule||remoteTeam);
- const msg=hasRemote?"Já existem dados na nuvem. Deseja substituir os dados compartilhados pelos deste dispositivo? Isso pode sobrescrever alterações dos demais usuários.":"Enviar os dados atuais deste dispositivo para a nuvem? Os dados locais não serão apagados.";
- if(!confirm(msg))return;
- if(hasRemote&&cloudRole!=="admin"){toast("Somente o administrador pode substituir dados já compartilhados.");return}
- const schedulePayload={records:localRecords,holidays:localHolidays};
- const teamPayload={people:localPeople||undefined,vacations:localVacations};
+ if(!confirm("Mesclar os dados deste dispositivo com os dados compartilhados? Os registros existentes na nuvem serão preservados; dados novos deste dispositivo serão acrescentados."))return;
+ const scheduleByKey=new Map((remoteSchedule?.records||[]).map(r=>[String(r.date)+"|"+String(r.name),r]));
+ localRecords.forEach(r=>{const key=String(r.date)+"|"+String(r.name);if(!scheduleByKey.has(key))scheduleByKey.set(key,r)});
+ const schedulePayload={records:Array.from(scheduleByKey.values()),holidays:{...localHolidays,...(remoteSchedule?.holidays||{})}};
+ const peopleByKey=new Map((remoteTeam?.people||[]).map(p=>[String(p.id||p.name),p]));
+ (localPeople||[]).forEach(p=>{const key=String(p.id||p.name);if(!peopleByKey.has(key))peopleByKey.set(key,p)});
+ const vacationsByKey=new Map((remoteTeam?.vacations||[]).map(v=>[String(v.id),v]));
+ localVacations.forEach(v=>{if(!vacationsByKey.has(String(v.id)))vacationsByKey.set(String(v.id),v)});
+ const teamPayload={people:Array.from(peopleByKey.values()),vacations:Array.from(vacationsByKey.values())};
  const ok1=await saveSharedRow("schedule",schedulePayload);
  const ok2=await saveSharedRow("team",teamPayload);
  if(ok1&&ok2){toast("Migração concluída. Os dados já estão na nuvem.");setCloudStatus("Sincronizado");const frame=document.getElementById("teamFrame");if(frame)frame.contentWindow?.location.reload()}
